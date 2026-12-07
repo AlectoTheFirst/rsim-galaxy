@@ -23,10 +23,11 @@ Complete:
 - the operations add node, add flow, set rule, set look, define shape, set material and clear, with the refusals, the log, undo and replay
 - the label of a node from `add_node` and from `node.label` of a load, the id as the label of a node with no label, `label` of `set_rule` for each kind, and the label in the world text
 - the load: the reader of a relations document and of a stream of joined pages with the checks, the limits and the versions of the format, the framing of the pages with the place of each line, the first 20 refusals in the order of the document, the members of a document in the order of the text, the answer with the source, the counts, the kinds, the unit, partial, ignored by the name rule up to 64 names and not_shown, the load as 1 entry of the log with undo of the whole load, the wire form `load_view` with the `sha256` of the bytes, and SHA-256
-- the wire form with a JSON schema for each operation, and the refusal of a JSON object with a member name 2 times, of a `\u` escape with no 4 hex digits, of a field name outside the name rule, of more than 64 fields and of a text value of a field outside 1 to 1024 characters
+- the wire form with a JSON schema for each operation, and the refusal of a member that the schema of the tool does not define, of a JSON object with a member name 2 times, of a `\u` escape with no 4 hex digits, of a field name outside the name rule, of more than 64 fields and of a text value of a field outside 1 to 1024 characters
 - the scene of the primitives globe, building, arc and label with its operations and its log
 - the flow data in the relations: the magnitude with its unit, the window of a load, the group, the reply and the hops of a flow, with the refusals of `add_flow`, the reader, the world text and the largest magnitude of a world
 - the look values widths (magnitude, uniform) and scale (log, linear)
+- a set rule and a set look that keep each member that they do not give
 - the built-in flow materials flow-1, flow-2, flow-drop, flow-loop, flow-unknown and flow-reply
 
 Open:

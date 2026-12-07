@@ -426,3 +426,33 @@ fn time_option_refuses_a_value_that_is_not_a_finite_number_of_0_or_more() {
         );
     }
 }
+
+#[test]
+fn a_tool_of_the_viewer_refuses_a_member_that_its_schema_does_not_define() {
+    let mut viewer = devices(1);
+    let before = viewer.describe();
+    let cases = [
+        (
+            "frame",
+            r#"{"width":64,"scale":2}"#,
+            "scale: unknown, valid: width, height",
+        ),
+        ("undo", r#"{"steps":2}"#, "steps: unknown, valid: no member"),
+        (
+            "describe",
+            r#"{"camera":"home"}"#,
+            "camera: unknown, valid: no member",
+        ),
+        (
+            "load_view",
+            r#"{"source":"files","query":"site-a","page":2}"#,
+            "load page: value, valid: source, query",
+        ),
+    ];
+    for (name, arguments, text) in cases {
+        let reply = viewer.call(name, &Json::parse(arguments).unwrap(), None, None);
+        assert!(reply.refused, "{name}");
+        assert_eq!(reply.text, text);
+    }
+    assert_eq!(viewer.describe(), before);
+}

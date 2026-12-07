@@ -4,7 +4,7 @@ use std::sync::Arc;
 use crate::document::Load;
 use crate::id::ObjectId;
 use crate::library::{Colours, DefinedShape, Library, Material, Part, Solid};
-use crate::style::{Look, Style};
+use crate::style::{LookChange, Style};
 use crate::world::{
     Arrangement, Flow, Magnitude, Node, Outcome, RelationRefusal, Relations, Rule, Shape, Vec3,
     World,
@@ -42,20 +42,19 @@ pub enum Change {
         hops: Vec<Vec<(String, String)>>,
         fields: Vec<(String, String)>,
     },
-    /// Sets the rule of `target`. `shape` is the name of a built-in or a defined shape. A `shape`
-    /// or a `label` of `None` keeps the value of the rule that `target` has.
+    /// Sets the rule of `target`. `shape` is the name of a built-in or a defined shape. A member
+    /// of `None` keeps the value of the rule that `target` has.
     SetRule {
         target: RuleTarget,
-        arrangement: Arrangement,
+        arrangement: Option<Arrangement>,
         shape: Option<String>,
-        size: Vec3,
-        gap: f64,
-        margin: f64,
+        size: Option<Vec3>,
+        gap: Option<f64>,
+        margin: Option<f64>,
         label: Option<bool>,
     },
-    SetLook {
-        look: Look,
-    },
+    /// Sets the members of the look that `look` gives.
+    SetLook { look: LookChange },
     /// Defines the shape `name` from its parts. A defined name gets the new parts and the new
     /// symbol.
     DefineShape {
@@ -64,10 +63,7 @@ pub enum Change {
         symbol: Vec<usize>,
     },
     /// Sets the colours of the material `name`, and adds a material of a new name.
-    SetMaterial {
-        name: String,
-        colours: Colours,
-    },
+    SetMaterial { name: String, colours: Colours },
     /// Removes all nodes and flows.
     Clear,
     /// Replaces the nodes and the flows with the records of a read document.
@@ -257,11 +253,11 @@ impl Model {
                     Some(name) => resolve(&self.style.library, name)?,
                 };
                 let rule = Rule {
-                    arrangement: *arrangement,
+                    arrangement: arrangement.unwrap_or(current.arrangement),
                     shape,
-                    size: *size,
-                    gap: *gap,
-                    margin: *margin,
+                    size: size.unwrap_or(current.size),
+                    gap: gap.unwrap_or(current.gap),
+                    margin: margin.unwrap_or(current.margin),
                     label: label.unwrap_or(current.label),
                 };
                 check(&rule, target == &RuleTarget::Root)?;
@@ -273,7 +269,7 @@ impl Model {
                     }
                 }
             }
-            Change::SetLook { look } => self.style.look = *look,
+            Change::SetLook { look } => self.style.look = look.apply(self.style.look),
             Change::DefineShape {
                 name,
                 parts,

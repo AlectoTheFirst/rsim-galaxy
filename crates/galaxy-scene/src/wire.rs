@@ -5,7 +5,7 @@ use crate::json::Json;
 use crate::library::{Axis, Colours, Part, Solid, hex, parse_hex};
 use crate::model::{Change, NAME_RULE, RuleTarget};
 use crate::sha256;
-use crate::style::{Light, Lines, Look, Projection, Scale, Scheme, Space, Widths};
+use crate::style::{Light, Lines, LookChange, Projection, Scale, Scheme, Space, Widths};
 use crate::world::{Arrangement, Magnitude, Node, Outcome, OutcomeKind, Unit};
 
 /// An operation of the wire form: its name, its description and the JSON schema of its
@@ -22,42 +22,42 @@ pub const TOOLS: &[Tool] = &[
     Tool {
         name: "add_node",
         description: "Add a node",
-        schema: r#"{"type":"object","properties":{"name":{"type":"string","description":"Node name","pattern":"^[A-Za-z0-9._-]{1,64}$"},"kind":{"type":"string","description":"Kind"},"in":{"type":"string","description":"Containing node"},"label":{"type":"string","description":"Label","minLength":1,"maxLength":256},"fields":{"type":"object","description":"Source data","maxProperties":64,"propertyNames":{"pattern":"^[A-Za-z0-9._-]{1,64}$"},"additionalProperties":{"type":["string","number","boolean"],"minLength":1,"maxLength":1024}}},"required":["name","kind"]}"#,
+        schema: r#"{"type":"object","properties":{"name":{"type":"string","description":"Node name","pattern":"^[A-Za-z0-9._-]{1,64}$"},"kind":{"type":"string","description":"Kind"},"in":{"type":"string","description":"Containing node"},"label":{"type":"string","description":"Label","minLength":1,"maxLength":256},"fields":{"type":"object","description":"Source data","maxProperties":64,"propertyNames":{"pattern":"^[A-Za-z0-9._-]{1,64}$"},"additionalProperties":{"type":["string","number","boolean"],"minLength":1,"maxLength":1024}}},"required":["name","kind"],"additionalProperties":false}"#,
     },
     Tool {
         name: "add_flow",
         description: "Add a flow",
-        schema: r#"{"type":"object","properties":{"name":{"type":"string","description":"Flow name","pattern":"^[A-Za-z0-9._-]{1,64}$"},"path":{"type":"array","description":"Path","items":{"type":"string"},"minItems":2},"outcome":{"type":"object","description":"Outcome","properties":{"kind":{"type":"string","enum":["deliver","exit","drop","loop","unknown"]},"reason":{"type":"string","description":"Reason"}},"required":["kind"]},"magnitude":{"type":"object","description":"Magnitude","properties":{"value":{"type":"number","minimum":0},"unit":{"type":"string","enum":["bit/s","packet/s","byte","packet","flow"]}},"required":["value","unit"]},"group":{"type":"string","description":"Group","pattern":"^[A-Za-z0-9._-]{1,64}$"},"reply_to":{"type":"string","description":"Request flow","pattern":"^[A-Za-z0-9._-]{1,64}$"},"hops":{"type":"array","description":"Hops","items":{"type":"object","properties":{"fields":{"type":"object","description":"Source data","maxProperties":64,"propertyNames":{"pattern":"^[A-Za-z0-9._-]{1,64}$"},"additionalProperties":{"type":["string","number","boolean"],"minLength":1,"maxLength":1024}}}}},"fields":{"type":"object","description":"Source data","maxProperties":64,"propertyNames":{"pattern":"^[A-Za-z0-9._-]{1,64}$"},"additionalProperties":{"type":["string","number","boolean"],"minLength":1,"maxLength":1024}}},"required":["name","path"]}"#,
+        schema: r#"{"type":"object","properties":{"name":{"type":"string","description":"Flow name","pattern":"^[A-Za-z0-9._-]{1,64}$"},"path":{"type":"array","description":"Path","items":{"type":"string"},"minItems":2},"outcome":{"type":"object","description":"Outcome","properties":{"kind":{"type":"string","enum":["deliver","exit","drop","loop","unknown"]},"reason":{"type":"string","description":"Reason"}},"required":["kind"],"additionalProperties":false},"magnitude":{"type":"object","description":"Magnitude","properties":{"value":{"type":"number","minimum":0},"unit":{"type":"string","enum":["bit/s","packet/s","byte","packet","flow"]}},"required":["value","unit"],"additionalProperties":false},"group":{"type":"string","description":"Group","pattern":"^[A-Za-z0-9._-]{1,64}$"},"reply_to":{"type":"string","description":"Request flow","pattern":"^[A-Za-z0-9._-]{1,64}$"},"hops":{"type":"array","description":"Hops","items":{"type":"object","properties":{"fields":{"type":"object","description":"Source data","maxProperties":64,"propertyNames":{"pattern":"^[A-Za-z0-9._-]{1,64}$"},"additionalProperties":{"type":["string","number","boolean"],"minLength":1,"maxLength":1024}}},"additionalProperties":false}},"fields":{"type":"object","description":"Source data","maxProperties":64,"propertyNames":{"pattern":"^[A-Za-z0-9._-]{1,64}$"},"additionalProperties":{"type":["string","number","boolean"],"minLength":1,"maxLength":1024}}},"required":["name","path"],"additionalProperties":false}"#,
     },
     Tool {
         name: "set_rule",
-        description: "Set the rule of a kind",
-        schema: r#"{"type":"object","properties":{"kind":{"type":"string","description":"Kind"},"arrangement":{"type":"string","enum":["row","stack","grid","layers"]},"shape":{"type":"string","description":"Shape name","anyOf":[{"enum":["box","cylinder","router","switch","firewall","device","access-point","workstation","cloud","layer3-switch","server","laptop","load-balancer"]},{"pattern":"^[A-Za-z0-9._-]{1,64}$"}]},"size":{"type":"array","description":"Size","items":{"type":"number","exclusiveMinimum":0},"minItems":3,"maxItems":3},"gap":{"type":"number","minimum":0},"margin":{"type":"number","minimum":0},"label":{"type":"boolean","description":"Label"}},"required":["kind","arrangement"]}"#,
+        description: "Set members of the rule of a kind",
+        schema: r#"{"type":"object","properties":{"kind":{"type":"string","description":"Kind"},"arrangement":{"type":"string","enum":["row","stack","grid","layers"]},"shape":{"type":"string","description":"Shape name","anyOf":[{"enum":["box","cylinder","router","switch","firewall","device","access-point","workstation","cloud","layer3-switch","server","laptop","load-balancer"]},{"pattern":"^[A-Za-z0-9._-]{1,64}$"}]},"size":{"type":"array","description":"Size","items":{"type":"number","exclusiveMinimum":0},"minItems":3,"maxItems":3},"gap":{"type":"number","minimum":0},"margin":{"type":"number","minimum":0},"label":{"type":"boolean","description":"Label"}},"required":["kind"],"additionalProperties":false}"#,
     },
     Tool {
         name: "set_look",
-        description: "Set the look",
-        schema: r#"{"type":"object","properties":{"projection":{"type":"string","enum":["perspective","isometric"]},"space":{"type":"string","enum":["ground","floating"]},"light":{"type":"string","enum":["sun","flat"]},"lines":{"type":"string","enum":["crisp","glow"]},"scheme":{"type":"string","enum":["light","dark"]},"widths":{"type":"string","enum":["magnitude","uniform"]},"scale":{"type":"string","enum":["log","linear"]}}}"#,
+        description: "Set members of the look",
+        schema: r#"{"type":"object","properties":{"projection":{"type":"string","enum":["perspective","isometric"]},"space":{"type":"string","enum":["ground","floating"]},"light":{"type":"string","enum":["sun","flat"]},"lines":{"type":"string","enum":["crisp","glow"]},"scheme":{"type":"string","enum":["light","dark"]},"widths":{"type":"string","enum":["magnitude","uniform"]},"scale":{"type":"string","enum":["log","linear"]}},"additionalProperties":false}"#,
     },
     Tool {
         name: "define_shape",
         description: "Define a shape",
-        schema: r#"{"type":"object","properties":{"name":{"type":"string","description":"Shape name","pattern":"^[A-Za-z0-9._-]{1,64}$"},"parts":{"type":"array","minItems":1,"maxItems":256,"items":{"type":"object","properties":{"solid":{"type":"string","enum":["box","cylinder","prism"]},"at":{"type":"array","description":"Centre","items":{"type":"number","minimum":-0.5,"maximum":0.5},"minItems":3,"maxItems":3},"size":{"type":"array","description":"Size","items":{"type":"number","exclusiveMinimum":0,"maximum":1},"minItems":3,"maxItems":3},"axis":{"type":"string","description":"Axis","enum":["x","y","z"]},"points":{"type":"array","description":"Polygon","items":{"type":"array","items":{"type":"number","minimum":-0.5,"maximum":0.5},"minItems":2,"maxItems":2},"minItems":3,"maxItems":64},"material":{"type":"string","description":"Material name"},"edges":{"type":"boolean","description":"Outline edges"}},"required":["solid","at","size","material"]}},"symbol":{"type":"array","description":"Symbol parts","items":{"type":"integer","minimum":0}}},"required":["name","parts"]}"#,
+        schema: r#"{"type":"object","properties":{"name":{"type":"string","description":"Shape name","pattern":"^[A-Za-z0-9._-]{1,64}$"},"parts":{"type":"array","minItems":1,"maxItems":256,"items":{"type":"object","properties":{"solid":{"type":"string","enum":["box","cylinder","prism"]},"at":{"type":"array","description":"Centre","items":{"type":"number","minimum":-0.5,"maximum":0.5},"minItems":3,"maxItems":3},"size":{"type":"array","description":"Size","items":{"type":"number","exclusiveMinimum":0,"maximum":1},"minItems":3,"maxItems":3},"axis":{"type":"string","description":"Axis","enum":["x","y","z"]},"points":{"type":"array","description":"Polygon","items":{"type":"array","items":{"type":"number","minimum":-0.5,"maximum":0.5},"minItems":2,"maxItems":2},"minItems":3,"maxItems":64},"material":{"type":"string","description":"Material name"},"edges":{"type":"boolean","description":"Outline edges"}},"required":["solid","at","size","material"],"additionalProperties":false}},"symbol":{"type":"array","description":"Symbol parts","items":{"type":"integer","minimum":0}}},"required":["name","parts"],"additionalProperties":false}"#,
     },
     Tool {
         name: "set_material",
         description: "Set the colours of a material",
-        schema: r#"{"type":"object","properties":{"name":{"type":"string","description":"Material name","pattern":"^[A-Za-z0-9._-]{1,64}$"},"light":{"type":"string","description":"Light colour","pattern":"^#[0-9A-Fa-f]{6}$"},"dark":{"type":"string","description":"Dark colour","pattern":"^#[0-9A-Fa-f]{6}$"},"lit":{"type":"boolean","description":"Lit"}},"required":["name","light","dark"]}"#,
+        schema: r#"{"type":"object","properties":{"name":{"type":"string","description":"Material name","pattern":"^[A-Za-z0-9._-]{1,64}$"},"light":{"type":"string","description":"Light colour","pattern":"^#[0-9A-Fa-f]{6}$"},"dark":{"type":"string","description":"Dark colour","pattern":"^#[0-9A-Fa-f]{6}$"},"lit":{"type":"boolean","description":"Lit"}},"required":["name","light","dark"],"additionalProperties":false}"#,
     },
     Tool {
         name: "clear",
         description: "Remove all nodes and flows",
-        schema: r#"{"type":"object","properties":{}}"#,
+        schema: r#"{"type":"object","properties":{},"additionalProperties":false}"#,
     },
     Tool {
         name: "load_view",
         description: "Load the relations document of a source",
-        schema: r#"{"type":"object","properties":{"source":{"type":"string","description":"Source name","pattern":"^[A-Za-z0-9._-]{1,64}$"},"query":{"type":"string","description":"Query","maxLength":8192}},"required":["source","query"]}"#,
+        schema: r#"{"type":"object","properties":{"source":{"type":"string","description":"Source name","pattern":"^[A-Za-z0-9._-]{1,64}$"},"query":{"type":"string","description":"Query","maxLength":8192}},"required":["source","query"],"additionalProperties":false}"#,
     },
 ];
 
@@ -93,6 +93,9 @@ pub enum WireRefusal {
     },
     /// The hops of a flow are not 1 item for each node of its path.
     Hops { count: usize, nodes: usize },
+    /// An argument that the schema of the tool does not define, at its place in the arguments.
+    /// `valid` holds the members of the schema at that place in schema order.
+    Unknown { member: String, valid: String },
 }
 
 impl fmt::Display for WireRefusal {
@@ -124,6 +127,9 @@ impl fmt::Display for WireRefusal {
             WireRefusal::Hops { count, nodes } => {
                 write!(f, "hops: {count} items, valid: {nodes} items")
             }
+            WireRefusal::Unknown { member, valid } => {
+                write!(f, "{member}: unknown, valid: {valid}")
+            }
         }
     }
 }
@@ -152,6 +158,14 @@ pub fn decode(name: &str, arguments: &Json) -> Result<Change, WireRefusal> {
             });
         }
     };
+    if let Some(tool) = TOOLS.iter().find(|tool| tool.name == name) {
+        let log = if name == "load_view" {
+            &["sha256"][..]
+        } else {
+            &[]
+        };
+        known(tool, arguments, log)?;
+    }
     match name {
         "add_node" => Ok(Change::AddNode {
             id: object_id(arguments, "name")?,
@@ -216,21 +230,24 @@ pub fn decode(name: &str, arguments: &Json) -> Result<Change, WireRefusal> {
                 "default" => RuleTarget::Default,
                 _ => RuleTarget::Kind(kind.to_owned()),
             };
-            let arrangement = match text(arguments, "arrangement")? {
-                "row" => Arrangement::Row,
-                "stack" => Arrangement::Stack,
-                "grid" => Arrangement::Grid,
-                "layers" => Arrangement::Layers,
-                other => {
-                    return Err(WireRefusal::Value {
-                        field: "arrangement",
-                        value: other.to_owned(),
-                        valid: "row, stack, grid, layers".to_owned(),
-                    });
-                }
+            let arrangement = match arguments.get("arrangement") {
+                None => None,
+                Some(_) => Some(match text(arguments, "arrangement")? {
+                    "row" => Arrangement::Row,
+                    "stack" => Arrangement::Stack,
+                    "grid" => Arrangement::Grid,
+                    "layers" => Arrangement::Layers,
+                    other => {
+                        return Err(WireRefusal::Value {
+                            field: "arrangement",
+                            value: other.to_owned(),
+                            valid: "row, stack, grid, layers".to_owned(),
+                        });
+                    }
+                }),
             };
             let size = match arguments.get("size") {
-                None => [1.0; 3],
+                None => None,
                 Some(value) => {
                     let items = value.as_array().filter(|items| items.len() == 3).ok_or(
                         WireRefusal::Type {
@@ -245,7 +262,7 @@ pub fn decode(name: &str, arguments: &Json) -> Result<Change, WireRefusal> {
                             expected: "array of 3 numbers",
                         })?;
                     }
-                    size
+                    Some(size)
                 }
             };
             let shape = match arguments.get("shape") {
@@ -257,8 +274,8 @@ pub fn decode(name: &str, arguments: &Json) -> Result<Change, WireRefusal> {
                 arrangement,
                 shape,
                 size,
-                gap: number(arguments, "gap", 0.5)?,
-                margin: number(arguments, "margin", 0.5)?,
+                gap: number(arguments, "gap")?,
+                margin: number(arguments, "margin")?,
                 label: match arguments.get("label") {
                     None => None,
                     Some(Json::Bool(value)) => Some(*value),
@@ -273,7 +290,7 @@ pub fn decode(name: &str, arguments: &Json) -> Result<Change, WireRefusal> {
             })
         }
         "set_look" => Ok(Change::SetLook {
-            look: Look {
+            look: LookChange {
                 projection: choice(
                     arguments,
                     "projection",
@@ -380,6 +397,52 @@ pub fn decode(name: &str, arguments: &Json) -> Result<Change, WireRefusal> {
     }
 }
 
+/// Refuses a member of `arguments` that the schema of `tool` does not define, with the members
+/// of `extra` also valid at the top. An object of the schema with `properties` holds only those
+/// members. The check goes into the members and the items that the schema defines.
+pub fn known(tool: &Tool, arguments: &Json, extra: &[&str]) -> Result<(), WireRefusal> {
+    let schema = Json::parse(tool.schema).expect("the schema of each tool is JSON");
+    members(&schema, arguments, "", extra)
+}
+
+/// Refuses a member of `value` outside the `properties` of `schema`, at the place `at`.
+fn members(schema: &Json, value: &Json, at: &str, extra: &[&str]) -> Result<(), WireRefusal> {
+    let place = |name: &str| match at {
+        "" => name.to_owned(),
+        _ => format!("{at}.{name}"),
+    };
+    if let (Some(properties), Some(object)) = (
+        schema.get("properties").and_then(Json::as_object),
+        value.as_object(),
+    ) {
+        for (name, member) in object {
+            match properties.iter().find(|(property, _)| property == name) {
+                Some((_, inner)) => members(inner, member, &place(name), &[])?,
+                None if extra.contains(&name.as_str()) => {}
+                None => {
+                    let names: Vec<&str> = properties
+                        .iter()
+                        .map(|(property, _)| property.as_str())
+                        .collect();
+                    return Err(WireRefusal::Unknown {
+                        member: place(name),
+                        valid: match names.is_empty() {
+                            true => "no member".to_owned(),
+                            false => names.join(", "),
+                        },
+                    });
+                }
+            }
+        }
+    }
+    if let (Some(items), Some(array)) = (schema.get("items"), value.as_array()) {
+        for (index, item) in array.iter().enumerate() {
+            members(items, item, &place(&index.to_string()), &[])?;
+        }
+    }
+    Ok(())
+}
+
 /// The operation name and the JSON arguments of a change.
 pub fn encode(change: &Change) -> (&'static str, Json) {
     match change {
@@ -476,44 +539,52 @@ pub fn encode(change: &Change) -> (&'static str, Json) {
                 RuleTarget::Default => "default",
                 RuleTarget::Kind(kind) => kind,
             };
-            let arrangement = match arrangement {
-                Arrangement::Row => "row",
-                Arrangement::Stack => "stack",
-                Arrangement::Grid => "grid",
-                Arrangement::Layers => "layers",
-            };
-            let mut members = vec![
-                ("kind".to_owned(), Json::string(kind)),
-                ("arrangement".to_owned(), Json::string(arrangement)),
-            ];
+            let mut members = vec![("kind".to_owned(), Json::string(kind))];
+            if let Some(arrangement) = arrangement {
+                let arrangement = match arrangement {
+                    Arrangement::Row => "row",
+                    Arrangement::Stack => "stack",
+                    Arrangement::Grid => "grid",
+                    Arrangement::Layers => "layers",
+                };
+                members.push(("arrangement".to_owned(), Json::string(arrangement)));
+            }
             if let Some(shape) = shape {
                 members.push(("shape".to_owned(), Json::string(shape.as_str())));
             }
-            members.extend([
-                (
+            if let Some(size) = size {
+                members.push((
                     "size".to_owned(),
                     Json::Array(size.map(Json::Number).to_vec()),
-                ),
-                ("gap".to_owned(), Json::Number(*gap)),
-                ("margin".to_owned(), Json::Number(*margin)),
-            ]);
+                ));
+            }
+            if let Some(gap) = gap {
+                members.push(("gap".to_owned(), Json::Number(*gap)));
+            }
+            if let Some(margin) = margin {
+                members.push(("margin".to_owned(), Json::Number(*margin)));
+            }
             if let Some(label) = label {
                 members.push(("label".to_owned(), Json::Bool(*label)));
             }
             ("set_rule", Json::Object(members))
         }
-        Change::SetLook { look } => (
-            "set_look",
-            Json::object([
-                ("projection", Json::string(look.projection.name())),
-                ("space", Json::string(look.space.name())),
-                ("light", Json::string(look.light.name())),
-                ("lines", Json::string(look.lines.name())),
-                ("scheme", Json::string(look.scheme.name())),
-                ("widths", Json::string(look.widths.name())),
-                ("scale", Json::string(look.scale.name())),
-            ]),
-        ),
+        Change::SetLook { look } => {
+            let members = [
+                ("projection", look.projection.map(Projection::name)),
+                ("space", look.space.map(Space::name)),
+                ("light", look.light.map(Light::name)),
+                ("lines", look.lines.map(Lines::name)),
+                ("scheme", look.scheme.map(Scheme::name)),
+                ("widths", look.widths.map(Widths::name)),
+                ("scale", look.scale.map(Scale::name)),
+            ];
+            let members = members
+                .into_iter()
+                .filter_map(|(member, value)| Some((member.to_owned(), Json::string(value?))))
+                .collect();
+            ("set_look", Json::Object(members))
+        }
         Change::DefineShape {
             name,
             parts,
@@ -754,30 +825,32 @@ fn object_id(arguments: &Json, field: &'static str) -> Result<ObjectId, WireRefu
     })
 }
 
-fn number(arguments: &Json, field: &'static str, default: f64) -> Result<f64, WireRefusal> {
+/// The number `field`, or `None` with no member `field`.
+fn number(arguments: &Json, field: &'static str) -> Result<Option<f64>, WireRefusal> {
     match arguments.get(field) {
-        None => Ok(default),
-        Some(value) => value.as_f64().ok_or(WireRefusal::Type {
+        None => Ok(None),
+        Some(value) => value.as_f64().map(Some).ok_or(WireRefusal::Type {
             field,
             expected: "number",
         }),
     }
 }
 
-fn choice<T: Default>(
+/// The value `field` of a choice, or `None` with no member `field`.
+fn choice<T>(
     arguments: &Json,
     field: &'static str,
     parse: fn(&str) -> Option<T>,
     names: &[&str],
-) -> Result<T, WireRefusal> {
+) -> Result<Option<T>, WireRefusal> {
     match arguments.get(field) {
-        None => Ok(T::default()),
+        None => Ok(None),
         Some(value) => {
             let text = value.as_str().ok_or(WireRefusal::Type {
                 field,
                 expected: "string",
             })?;
-            parse(text).ok_or_else(|| WireRefusal::Value {
+            parse(text).map(Some).ok_or_else(|| WireRefusal::Value {
                 field,
                 value: text.to_owned(),
                 valid: names.join(", "),
@@ -966,6 +1039,7 @@ fn outcome(arguments: &Json) -> Result<Option<Outcome>, WireRefusal> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::style::Look;
 
     fn id(name: &str) -> ObjectId {
         ObjectId::new(name).unwrap()
@@ -1022,17 +1096,17 @@ mod tests {
         for widths in [Widths::Magnitude, Widths::Uniform] {
             for scale in [Scale::Log, Scale::Linear] {
                 let change = Change::SetLook {
-                    look: Look {
-                        widths,
-                        scale,
-                        ..Look::default()
+                    look: LookChange {
+                        widths: Some(widths),
+                        scale: Some(scale),
+                        ..LookChange::default()
                     },
                 };
                 assert_eq!(round_trip(&change), change);
             }
         }
         let (_, arguments) = encode(&Change::SetLook {
-            look: Look::default(),
+            look: Look::default().into(),
         });
         assert_eq!(arguments.get("widths"), Some(&Json::string("magnitude")));
         assert_eq!(arguments.get("scale"), Some(&Json::string("log")));
@@ -1041,5 +1115,102 @@ mod tests {
             refusal.unwrap_err().to_string(),
             "scale: sqrt, valid: log, linear"
         );
+    }
+
+    fn refusal(name: &str, arguments: &str) -> String {
+        decode(name, &Json::parse(arguments).unwrap())
+            .unwrap_err()
+            .to_string()
+    }
+
+    #[test]
+    fn decode_refuses_a_member_that_the_schema_does_not_define() {
+        let cases = [
+            (
+                "add_node",
+                r#"{"name":"r1","kind":"router","at":[5,0,5]}"#,
+                "at: unknown, valid: name, kind, in, label, fields",
+            ),
+            (
+                "add_flow",
+                r#"{"name":"f","path":["a","b"],"outcome":{"kind":"drop","colour":"red"}}"#,
+                "outcome.colour: unknown, valid: kind, reason",
+            ),
+            (
+                "add_flow",
+                r#"{"name":"f","path":["a","b"],"hops":[{},{"node":"b"}]}"#,
+                "hops.1.node: unknown, valid: fields",
+            ),
+            (
+                "define_shape",
+                r#"{"name":"s","parts":[{"solid":"box","at":[0,0,0],"size":[1,1,1],"material":"body","texture":"brick.png"}]}"#,
+                "parts.0.texture: unknown, valid: solid, at, size, axis, points, material, edges",
+            ),
+            (
+                "set_material",
+                r##"{"name":"body","light":"#000000","dark":"#000000","texture":"brick.png"}"##,
+                "texture: unknown, valid: name, light, dark, lit",
+            ),
+            ("clear", r#"{"all":true}"#, "all: unknown, valid: no member"),
+            (
+                "load_view",
+                r#"{"source":"files","query":"site-a","page":2}"#,
+                "page: unknown, valid: source, query",
+            ),
+        ];
+        for (name, arguments, text) in cases {
+            assert_eq!(refusal(name, arguments), text);
+        }
+    }
+
+    #[test]
+    fn decode_takes_the_fields_of_any_name_and_the_sha256_of_a_log_entry() {
+        let arguments = r#"{"name":"r1","kind":"router","fields":{"vendor":"example"}}"#;
+        assert!(decode("add_node", &Json::parse(arguments).unwrap()).is_ok());
+        let hash = "0".repeat(64);
+        let arguments = format!(r#"{{"source":"files","query":"site-a","sha256":"{hash}"}}"#);
+        assert!(decode("load_view", &Json::parse(&arguments).unwrap()).is_ok());
+    }
+
+    #[test]
+    fn each_object_of_a_schema_with_properties_has_no_additional_properties() {
+        fn closed(schema: &Json) -> bool {
+            let here = schema.get("properties").is_none()
+                || schema.get("additionalProperties") == Some(&Json::Bool(false));
+            let inner = match schema {
+                Json::Object(members) => members.iter().all(|(_, value)| closed(value)),
+                Json::Array(items) => items.iter().all(closed),
+                _ => true,
+            };
+            here && inner
+        }
+        for tool in TOOLS {
+            assert!(closed(&Json::parse(tool.schema).unwrap()), "{}", tool.name);
+        }
+    }
+
+    #[test]
+    fn set_rule_with_only_a_kind_and_set_look_with_1_member_give_the_same_change() {
+        let change = decode(
+            "set_rule",
+            &Json::parse(r#"{"kind":"rack","gap":2}"#).unwrap(),
+        );
+        let change = change.unwrap();
+        assert_eq!(
+            change,
+            Change::SetRule {
+                target: RuleTarget::Kind("rack".to_owned()),
+                arrangement: None,
+                shape: None,
+                size: None,
+                gap: Some(2.0),
+                margin: None,
+                label: None,
+            }
+        );
+        assert_eq!(round_trip(&change), change);
+        let change = decode("set_look", &Json::parse(r#"{"scheme":"dark"}"#).unwrap()).unwrap();
+        assert_eq!(encode(&change).1.to_string(), r#"{"scheme":"dark"}"#);
+        assert_eq!(round_trip(&change), change);
     }
 }

@@ -1,8 +1,8 @@
 use galaxy_scene::wire::{self, TOOLS, WireRefusal};
 use galaxy_scene::{
     Arrangement, Axis, Change, ChangeRefusal, Colours, Framing, Json, Library, Lines, Load, Look,
-    Magnitude, Material, Model, ObjectId, Outcome, OutcomeKind, Part, RuleTarget, Scheme, Shape,
-    Solid, Style, Unit,
+    Magnitude, Material, Model, ObjectId, Outcome, OutcomeKind, Part, Projection, RuleTarget,
+    Scheme, Shape, Solid, Style, Unit,
 };
 
 fn id(name: &str) -> ObjectId {
@@ -521,11 +521,11 @@ fn refused_change_changes_nothing_and_names_the_cause() {
         (
             Change::SetRule {
                 target: RuleTarget::Kind("default".to_owned()),
-                arrangement: Arrangement::Row,
+                arrangement: Some(Arrangement::Row),
                 shape: None,
-                size: [1.0; 3],
-                gap: 0.5,
-                margin: 0.5,
+                size: None,
+                gap: None,
+                margin: None,
                 label: None,
             },
             "kind: default, valid: a name other than root and default",
@@ -539,11 +539,11 @@ fn refused_change_changes_nothing_and_names_the_cause() {
     assert!(matches!(
         model.apply(Change::SetRule {
             target: RuleTarget::Root,
-            arrangement: Arrangement::Row,
+            arrangement: Some(Arrangement::Row),
             shape: Some("box".to_owned()),
-            size: [0.0; 3],
-            gap: 1.0,
-            margin: f64::NAN,
+            size: Some([0.0; 3]),
+            gap: Some(1.0),
+            margin: Some(f64::NAN),
             label: None,
         }),
         Err(ChangeRefusal::Range {
@@ -717,12 +717,12 @@ fn undo_reverts_the_last_change() {
         lines: Lines::Glow,
         ..Look::default()
     };
-    model.apply(Change::SetLook { look }).unwrap();
+    model.apply(Change::SetLook { look: look.into() }).unwrap();
     model.apply(Change::Clear).unwrap();
     assert!(model.relations().is_empty());
     assert_eq!(model.style().look, look);
     assert_eq!(model.undo(), Some(Change::Clear));
-    assert_eq!(model.undo(), Some(Change::SetLook { look }));
+    assert_eq!(model.undo(), Some(Change::SetLook { look: look.into() }));
     assert_eq!(model, before);
 }
 
@@ -1470,4 +1470,73 @@ fn library_holds_64_materials_with_the_12_built_in_materials() {
         )
         .unwrap_err();
     assert_eq!(refusal.to_string(), "materials: 65, valid: 64 at most");
+}
+
+#[test]
+fn set_look_keeps_each_member_that_it_omits() {
+    let mut model = Model::new(Style::default());
+    model
+        .apply(call("set_look", r#"{"projection":"isometric"}"#).unwrap())
+        .unwrap();
+    model
+        .apply(call("set_look", r#"{"scheme":"dark"}"#).unwrap())
+        .unwrap();
+    assert_eq!(
+        model.style().look,
+        Look {
+            projection: Projection::Isometric,
+            scheme: Scheme::Dark,
+            ..Look::default()
+        }
+    );
+    model.undo();
+    assert_eq!(
+        model.style().look,
+        Look {
+            projection: Projection::Isometric,
+            ..Look::default()
+        }
+    );
+}
+
+#[test]
+fn set_rule_keeps_each_member_that_it_omits() {
+    let mut model = Model::new(Style::default());
+    let rack = model.style().rules.kinds["rack"];
+    model
+        .apply(call("set_rule", r#"{"kind":"rack","shape":"cylinder"}"#).unwrap())
+        .unwrap();
+    let rule = &model.style().rules.kinds["rack"];
+    assert_eq!(rule.shape, Shape::Cylinder);
+    assert_eq!(
+        (
+            rule.arrangement,
+            rule.size,
+            rule.gap,
+            rule.margin,
+            rule.label
+        ),
+        (
+            rack.arrangement,
+            rack.size,
+            rack.gap,
+            rack.margin,
+            rack.label
+        )
+    );
+    model
+        .apply(call("set_rule", r#"{"kind":"hub","gap":2}"#).unwrap())
+        .unwrap();
+    let default = &model.style().rules.default;
+    let hub = &model.style().rules.kinds["hub"];
+    assert_eq!(hub.gap, 2.0);
+    assert_eq!(
+        (hub.arrangement, hub.shape, hub.size, hub.margin),
+        (
+            default.arrangement,
+            default.shape,
+            default.size,
+            default.margin
+        )
+    );
 }
