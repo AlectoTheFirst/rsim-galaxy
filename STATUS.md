@@ -16,7 +16,7 @@ Complete:
 - the relations: nodes with a kind, a parent, a label and the data of the source, and flows with their path, their outcome and the data of the source
 - the rule set with the arrangements row, stack, grid and layers, the order of each column of the arrangement layers that reduces the crossings of the flows, and the shapes box, cylinder, router, switch, firewall, device, access-point, workstation, cloud, layer3-switch, server, laptop and load-balancer, and the expansion that gives each node a box, with each child on the floor plate of its parent and the rack form of a device in a stack
 - the library: the operation define_shape with the parts box, cylinder and prism in the unit box of the shape and the symbol, the operation set_material with the built-in materials and up to 64 materials, up to 64 defined shapes with a vertex budget of 1,000,000 for the library, and the rules that name a defined shape
-- the flow lines through the doors and the corridors of the containers of their path, with the corridor of a stack beside its children, the line between 2 adjacent containers of a row through their facing sides, and the wires of the arrangement layers on the floor through the gaps and the free stretches of the columns
+- the flow lines through the doors and the corridors of the containers of their path, with the corridor of a stack beside its children, the line between 2 children of a row through their facing sides and past the children between them, and the wires of the arrangement layers on the floor through the gaps and the free stretches of the columns
 - the lanes of the flow lines: the segments of a bundle side by side in distinct lanes, in the order of the sides from which they come and of the lanes of the runs before and after them, with a spacing for each bundle that keeps clear of parallel segments, the lanes at the side door of a router, a switch or an access point outside the node, the lanes along x in the corridor of a stack and along y at the doors of its children, the lane change at the corner of a run along y, 1 lane change on a segment along y between 2 runs, no common stretch of 2 lines outside a node, and the lanes of the last drawn paths kept in the world
 - the check of a world for a child outside its parent, for siblings that intersect and for a flow line through a node off its path
 - the style: the rule set and the look
@@ -42,7 +42,7 @@ Complete:
 - the frame of a world into a window or an image, and its PNG file
 - the virtual detail: the detail state of each node from its size on the screen, the culling of the nodes and of the marks of the flow lines outside the view, the lanes of the drawn paths, and the trunks of the flows below 2 pixels of spacing
 - 1 thickness for each flow line from its magnitude on the log or the linear scale, or uniform, the sum of the magnitudes of a trunk, 2 pixels or more on each piece of a segment, and no line inside a node of its path that is not open
-- the flow lines in their lanes with a casing and no casing on a lane change, the start dot, the arrowheads in the direction of travel every 160 pixels and on each leg between 2 nodes, clear of crossings and bends, the colour of the flow materials with the colours of set_material, the colour of a group, the stop mark of a dropped flow, the halo of a selected flow and the casing of the other branches of its group
+- the flow lines in their lanes with flat segments along x and z, a cylinder at each corner on the floor, a casing and no casing on a lane change, the start dot, the arrowheads in the direction of travel every 160 pixels and on each leg between 2 nodes, clear of crossings and bends, the colour of the flow materials with the colours of set_material, the colour of a group, the stop mark of a dropped flow, the halo of a selected flow and the casing of the other branches of its group
 - the dashes of a reply from its start dot, with the casing through the gaps
 - the packets on virtual time from the host program, and the selection of a trunk
 - the home view that fills the frame
@@ -52,14 +52,14 @@ Complete:
 - the symbol of the router, the switch, the layer-3 switch, the access point and the load balancer on its top and on its front, the top symbol hidden below 4 pixels and the front symbol below a stroke of 1.8 pixels, by 1 rule in a stack and alone
 - the symbols of the router, the switch, the layer-3 switch, the access point and the load balancer, the flame of the firewall and the symbols of the defined shapes in the aspect of their reference size at each node size, each filling its face on the shorter side
 - the stadium of the router and the round corners of the access point at each node size
-- the upright cloud at the back of the floor of an open node of the cloud shape
+- the cloud plate of an open node of the cloud shape
 - no top symbol on a node below another node of a stack, with its body up to the node above it, and the brick block of a firewall in that place
-- the edges of the open nodes behind the nodes and the lines in them
+- the edges of the floor plate of an open node, and the edges of an open stack behind the nodes and the lines in it
 - the meshes of the defined shapes from their parts, built again when the library changes, and the material table with the colours of set_material for up to 64 materials, with the colour of the body
-- the shading with sky light, edge bands, the contact shade near the floor of the parent and highlight, and the floor shadows
+- the shading with sky light, edge bands, the contact shade near the floor of the parent and highlight, and the contact shadow and the cast shadow on the floor
 - the palette of the light and the dark scheme with the order ground, grid, floor plate, shell edge, device, edge and flow
 - the panel of the selection with the data of the source, in the freest corner of the frame, in Inter and JetBrains Mono from the distance-field atlas
-- the labels of the nodes: the place at each detail state, JetBrains Mono at 600 with a halo, the selection colour of the selected node, the priority order, the greedy placement with the overlap grid, no label cut by the frame, the limits of the candidates and the glyphs, and the scene text of the shown and the hidden labels
+- the labels of the nodes: the places at each detail state, Inter at 600 for an open node and JetBrains Mono at 600 for each other node with a halo, the selection colour of the selected node, the priority order, the greedy placement with the overlap grid, no label cut by the frame, the limits of the candidates and the glyphs, and the scene text of the shown and the hidden labels
 - the signed distance-field atlas of the glyphs from the coverage of `ab_glyph` by 8SSEDT, cleared when it is full
 - the scale factor of the window for the labels, the panel and the compass
 - the pick of the object at a pixel, and the edges of the selected object in the selection colour

@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use galaxy_render::label::{Cause, Labels};
+use galaxy_render::label::{self, Cause, Labels};
 use galaxy_render::{Camera, Image, Renderer, Selection, View};
 use galaxy_scene::{
     Arrangement, Axis, Colours, DefinedShape, Flow, Library, Lines, Look, Magnitude, Node,
@@ -124,14 +124,14 @@ fn image_has_the_ground_colour_in_its_corner_and_the_flow_colour_in_view() {
     let Some(renderer) = renderer() else { return };
     let image = render(&renderer, &Look::default(), None);
     assert_eq!((image.width, image.height), (WIDTH, HEIGHT));
-    assert_eq!(image.pixel(WIDTH - 1, 0), [0xF4, 0xF5, 0xF8, 0xFF]);
-    assert!(count(&image, [0x00, 0x6C, 0x78]) > 0);
+    assert_eq!(image.pixel(WIDTH - 1, 0), [0xEB, 0xF0, 0xF6, 0xFF]);
+    assert!(count(&image, [0x0E, 0x74, 0x90]) > 0);
 }
 
 #[test]
 fn look_with_ground_has_the_grid_and_the_floating_look_has_none() {
     let Some(renderer) = renderer() else { return };
-    let grid = [0xE8, 0xEB, 0xF0];
+    let grid = [0xDF, 0xE6, 0xF0];
     let ground = render(&renderer, &Look::default(), None);
     let floating = Look {
         space: Space::Floating,
@@ -145,8 +145,8 @@ fn look_with_ground_has_the_grid_and_the_floating_look_has_none() {
 fn plate_of_an_open_node_has_the_shell_colour_in_each_scheme() {
     let Some(renderer) = renderer() else { return };
     for (scheme, shell) in [
-        (Scheme::Light, [0xF8, 0xF9, 0xFB]),
-        (Scheme::Dark, [0x1D, 0x24, 0x2D]),
+        (Scheme::Light, [0xFF, 0xFF, 0xFF]),
+        (Scheme::Dark, [0x15, 0x1D, 0x2B]),
     ] {
         let look = Look {
             scheme,
@@ -165,7 +165,7 @@ fn plate_of_an_open_node_has_the_shell_colour_in_each_scheme() {
 fn compass_is_in_the_bottom_left_corner() {
     let Some(renderer) = renderer() else { return };
     let image = render(&renderer, &Look::default(), None);
-    let ground = [0xF4, 0xF5, 0xF8, 0xFF];
+    let ground = [0xEB, 0xF0, 0xF6, 0xFF];
     let corner = (16..112)
         .flat_map(|x| (HEIGHT - 112..HEIGHT - 16).map(move |y| (x, y)))
         .filter(|&(x, y)| image.pixel(x, y) != ground)
@@ -185,8 +185,8 @@ fn two_looks_of_the_same_world_give_two_images() {
     let light = render(&renderer, &Look::default(), None);
     let image = render(&renderer, &dark, None);
     assert_ne!(image, light);
-    assert_eq!(image.pixel(WIDTH - 1, 0), [0x0F, 0x13, 0x18, 0xFF]);
-    assert!(count(&image, [0x5F, 0xD0, 0xD8]) > 0);
+    assert_eq!(image.pixel(WIDTH - 1, 0), [0x0B, 0x10, 0x18, 0xFF]);
+    assert!(count(&image, [0x2D, 0xD4, 0xBF]) > 0);
     assert_eq!(world().broken(), Vec::new());
 }
 
@@ -220,9 +220,9 @@ fn pick_at_the_pixel_of_a_node_gives_the_node_or_an_ancestor_in_each_projection(
                 "{name} {picked:?}"
             );
         }
-        let [x, y] = pixel_of(&world, &look, "fw-01.in");
+        let [x, y] = pixel_of(&world, &look, "fw-01.out");
         let picked = renderer.pick(&view, WIDTH, HEIGHT, x, y).unwrap();
-        let drawn = ["fw-01.in", "fw-01", "site-a"].map(|name| Selection::Node(id(name)));
+        let drawn = ["fw-01.out", "fw-01", "site-a"].map(|name| Selection::Node(id(name)));
         assert!(drawn.contains(picked.as_ref().unwrap()), "{picked:?}");
         assert_eq!(
             renderer.pick(&view, WIDTH, HEIGHT, WIDTH - 1, 0).unwrap(),
@@ -238,9 +238,9 @@ fn selected_node_has_edges_in_the_selection_colour() {
     let selection = Selection::Node(id("client"));
     let look = Look::default();
     let selected = render(&renderer, &look, Some(&selection));
-    assert!(count(&selected, [0x2A, 0x52, 0xD6]) > 0);
+    assert!(count(&selected, [0x25, 0x63, 0xEB]) > 0);
     assert_eq!(
-        count(&render(&renderer, &look, None), [0x2A, 0x52, 0xD6]),
+        count(&render(&renderer, &look, None), [0x25, 0x63, 0xEB]),
         0
     );
 }
@@ -268,7 +268,7 @@ fn far_camera_draws_the_site_as_1_closed_box_with_no_flow() {
     let far_count = renderer.count(&view(&far), WIDTH, HEIGHT);
     assert!(far_count < near_count);
     let image = renderer.render(&view(&far), WIDTH, HEIGHT).unwrap();
-    assert_eq!(count(&image, [0x00, 0x6C, 0x78]), 0);
+    assert_eq!(count(&image, [0x0E, 0x74, 0x90]), 0);
 }
 
 #[test]
@@ -306,7 +306,7 @@ fn node_of_a_cylinder_kind_leaves_the_corners_of_its_box_empty() {
         space: Space::Floating,
         ..Look::default()
     };
-    let surface = [0xE9, 0xED, 0xF2];
+    let surface = [0xDA, 0xE2, 0xEE];
     let frame = |shape: Shape| {
         let rules = RuleSet {
             root: Rule {
@@ -500,13 +500,13 @@ fn set_colours_of_the_symbol_and_the_body_show() {
     });
     assert!(count(&image, symbol) > 100, "{}", count(&image, symbol));
     assert!(count(&image, body) > 1000, "{}", count(&image, body));
-    assert_eq!(count(&image, [0x2E, 0x3B, 0x4E]), 0);
+    assert_eq!(count(&image, [0x1E, 0x29, 0x3B]), 0);
 }
 
 #[test]
 fn front_symbol_shows_from_the_front() {
     let Some(renderer) = renderer() else { return };
-    let symbol = [0x2E, 0x3B, 0x4E];
+    let symbol = [0x1E, 0x29, 0x3B];
     let front = |home: Camera| Camera {
         eye: [home.target[0], home.target[1], home.target[2] + 1.8],
         ..home
@@ -538,12 +538,12 @@ fn front_symbol_shows_from_the_front() {
 #[test]
 fn router_shows_its_arrows_near_and_no_arrows_far() {
     let Some(renderer) = renderer() else { return };
-    let symbol = [0x2E, 0x3B, 0x4E];
+    let symbol = [0x1E, 0x29, 0x3B];
     let near = one_node(&renderer, Shape::Router, [1.6, 0.4, 1.6], 1.0);
     let far = one_node(&renderer, Shape::Router, [1.6, 0.4, 1.6], 14.0);
     assert!(count(&near, symbol) > 100, "{}", count(&near, symbol));
     assert_eq!(count(&far, symbol), 0);
-    assert!(count(&far, [0xE9, 0xED, 0xF2]) > 0);
+    assert!(count(&far, [0xDA, 0xE2, 0xEE]) > 0);
 }
 
 #[test]
@@ -551,10 +551,10 @@ fn firewall_has_bricks_and_a_flame_in_their_colours() {
     let Some(renderer) = renderer() else { return };
     let image = one_node(&renderer, Shape::Firewall, [1.6, 1.2, 0.8], 1.0);
     for rgb in [
-        [0xB5, 0x4A, 0x36],
-        [0xE8, 0x60, 0x2C],
-        [0xFF, 0xC9, 0x3C],
-        [0xD9, 0xD3, 0xC9],
+        [0xB8, 0x45, 0x33],
+        [0xEA, 0x58, 0x0C],
+        [0xFA, 0xCC, 0x15],
+        [0xE6, 0xDF, 0xD4],
     ] {
         assert!(count(&image, rgb) > 50, "{rgb:?} {}", count(&image, rgb));
     }
@@ -687,7 +687,7 @@ fn two_flows_on_the_same_nodes_are_2_lines_with_a_gap() {
         let [x, y] = camera.project(&look, point, WIDTH, HEIGHT).unwrap();
         image.pixel(x as u32, y as u32)
     };
-    let (flow, other) = ([0x00, 0x6C, 0x78, 0xFF], [0x1F, 0x8A, 0x5C, 0xFF]);
+    let (flow, other) = ([0x0E, 0x74, 0x90, 0xFF], [0x15, 0x80, 0x3D, 0xFF]);
     assert_eq!(colour(first), flow);
     assert_eq!(colour(second), other);
     assert_ne!(colour(between), flow);
@@ -712,7 +712,7 @@ fn selected_flow_keeps_the_colour_of_its_outcome_inside_a_halo() {
     };
     let image = renderer.render(&view, WIDTH, HEIGHT).unwrap();
     let plain = frame(&renderer, &world, &look);
-    let (drop, selected) = ([0xC8, 0x26, 0x1E], [0x2A, 0x52, 0xD6]);
+    let (drop, selected) = ([0xDC, 0x26, 0x26], [0x25, 0x63, 0xEB]);
     assert!(count(&image, drop) > 100, "{}", count(&image, drop));
     assert!(count(&image, selected) > 100, "{}", count(&image, selected));
     assert_eq!(count(&plain, selected), 0);
@@ -724,17 +724,17 @@ fn line_has_the_colour_of_its_outcome_in_each_scheme() {
     for (scheme, flow, drop, looped, unknown) in [
         (
             Scheme::Light,
-            [0x00, 0x6C, 0x78],
-            [0xC8, 0x26, 0x1E],
-            [0xC2, 0x7C, 0x0E],
-            [0x1A, 0x8F, 0xD8],
+            [0x0E, 0x74, 0x90],
+            [0xDC, 0x26, 0x26],
+            [0xD9, 0x77, 0x06],
+            [0x25, 0x63, 0xEB],
         ),
         (
             Scheme::Dark,
-            [0x5F, 0xD0, 0xD8],
-            [0xFF, 0x5C, 0x50],
-            [0xF5, 0xB0, 0x3C],
-            [0x5C, 0xC4, 0xFF],
+            [0x2D, 0xD4, 0xBF],
+            [0xF8, 0x71, 0x71],
+            [0xFB, 0xBF, 0x24],
+            [0x60, 0xA5, 0xFA],
         ),
     ] {
         let look = Look {
@@ -766,15 +766,14 @@ fn line_of_a_dropped_flow_ends_in_a_stop_mark_clear_of_its_last_node() {
     let look = Look::default();
     let world = pair(&[Some(OutcomeKind::Drop)]);
     let (_, server, _) = world.node(world.index(&id("server")).unwrap());
-    let top = [
-        server.centre[0],
-        server.centre[1] + server.size[1] / 2.0,
+    let face = [
+        server.centre[0] - server.size[0] / 2.0,
+        server.centre[1],
         server.centre[2],
     ];
-    let level = [top[0], top[1] + 0.15, top[2]];
     let camera = Camera {
-        eye: [level[0] as f32, level[1] as f32, (level[2] + 4.0) as f32],
-        target: level.map(|value| value as f32),
+        eye: [face[0] as f32, face[1] as f32, (face[2] + 2.0) as f32],
+        target: face.map(|value| value as f32),
         fov_y_degrees: 40.0,
     };
     let view = View {
@@ -787,13 +786,13 @@ fn line_of_a_dropped_flow_ends_in_a_stop_mark_clear_of_its_last_node() {
         time: 0.0,
     };
     let image = renderer.render(&view, WIDTH, HEIGHT).unwrap();
-    let [x, y] = camera.project(&look, top, WIDTH, HEIGHT).unwrap();
-    let drop = [0xC8, 0x26, 0x1E];
-    let marked: Vec<u32> = (0..y as u32)
-        .filter(|&row| image.pixel(x as u32, row)[..3] == drop)
+    let [x, y] = camera.project(&look, face, WIDTH, HEIGHT).unwrap();
+    let drop = [0xDC, 0x26, 0x26];
+    let marked: Vec<u32> = (0..x as u32)
+        .filter(|&column| image.pixel(column, y as u32)[..3] == drop)
         .collect();
-    let lowest = marked.iter().copied().max().unwrap();
-    assert!(y as u32 - lowest >= 3, "{y} {lowest}");
+    let nearest = marked.iter().copied().max().unwrap();
+    assert!(x as u32 - nearest >= 3, "{x} {nearest}");
 }
 
 #[test]
@@ -876,13 +875,13 @@ fn flow_line_past_the_camera_keeps_its_width_near_the_camera() {
         time: 0.0,
     };
     let image = renderer.render(&view, WIDTH, HEIGHT).unwrap();
-    let line = count(&image, [0x00, 0x6C, 0x78]);
+    let line = count(&image, [0x0E, 0x74, 0x90]);
     let frame = (WIDTH * HEIGHT) as usize;
     assert!(line > 0 && line < frame / 20, "{line} of {frame}");
 }
 
 /// The colour of the symbol in the light scheme.
-const SYMBOL: [u8; 3] = [0x2E, 0x3B, 0x4E];
+const SYMBOL: [u8; 3] = [0x1E, 0x29, 0x3B];
 
 /// The ratio of the width to the height of the box of the pixels of `rgb` in `image`.
 fn aspect(image: &Image, rgb: [u8; 3]) -> f32 {
@@ -1093,8 +1092,8 @@ fn flow_line_is_hidden_inside_a_node_on_its_path() {
     let inside = world.flows().iter().flat_map(|flow| {
         flow.points.windows(2).filter(move |pair| {
             pair.iter().all(|point| {
-                (point[0] - b.centre[0]).abs() < b.size[0] / 2.0
-                    && (point[2] - b.centre[2]).abs() < b.size[2] / 2.0
+                (point[0] - b.centre[0]).abs() <= b.size[0] / 2.0 + 1e-9
+                    && (point[2] - b.centre[2]).abs() <= b.size[2] / 2.0 + 1e-9
                     && point[1] > low
             })
         })
@@ -1110,14 +1109,14 @@ fn flow_line_is_hidden_inside_a_node_on_its_path() {
         .flat_map(|x| (HEIGHT / 2 - 20..HEIGHT / 2 + 20).map(move |y| [x, y]))
         .filter(|&[x, y]| {
             let pixel = image.pixel(x, y);
-            pixel[..3] == [0x00, 0x6C, 0x78] || pixel[..3] == [0x1F, 0x8A, 0x5C]
+            pixel[..3] == [0x0E, 0x74, 0x90] || pixel[..3] == [0x15, 0x80, 0x3D]
         })
         .count();
     assert_eq!(window, 0);
 }
 
 #[test]
-fn open_node_of_the_cloud_shape_is_the_outline_of_its_cloud_with_no_floor_plate() {
+fn open_node_of_the_cloud_shape_has_a_floor_plate_in_the_cloud_colour() {
     let Some(renderer) = renderer() else { return };
     let world = |shape| {
         let rule = |shape, size| Rule {
@@ -1145,21 +1144,13 @@ fn open_node_of_the_cloud_shape_is_the_outline_of_its_cloud_with_no_floor_plate(
         space: Space::Ground,
         ..Look::default()
     };
-    let counts = [Shape::Cloud, Shape::Box].map(|shape| {
-        let world = world(shape);
-        let camera = Camera::home(&world, &look, ASPECT);
-        let view = View {
-            world: &world,
-            look: &look,
-            selection: None,
-            camera: &camera,
-            details: &[],
-            scale: 1.0,
-            time: 0.0,
-        };
-        renderer.count(&view, WIDTH, HEIGHT)
+    let (plate, shell) = ([0xEC, 0xF4, 0xFC], [0xFF, 0xFF, 0xFF]);
+    let [cloud, plain] = [Shape::Cloud, Shape::Box].map(|shape| {
+        let image = frame(&renderer, &world(shape), &look);
+        [count(&image, plate), count(&image, shell)]
     });
-    assert_eq!(counts[0] + 1, counts[1]);
+    assert!(cloud[0] > 100 && cloud[1] == 0, "{cloud:?}");
+    assert!(plain[0] == 0 && plain[1] > 100, "{plain:?}");
 }
 
 /// The ratio of the width to the height of the box of the pixels of `image` outside the ground
@@ -1399,7 +1390,7 @@ fn label_shows_on_a_leaf_of_48_pixels_and_not_on_a_leaf_of_40_pixels() {
     assert_eq!(named(&labels), (vec!["leaf"], Vec::new()));
     assert_eq!(labels.lines(), vec!["labels shown=1 hidden=0".to_owned()]);
     let [left, top, right, bottom] = labels.shown[0].rect;
-    assert_eq!(bottom - top, 20.0);
+    assert!((bottom - top - (label::LINE + 2.0 * label::HALO)).abs() < 1e-3);
     assert!(((left + right) / 2.0 - WIDTH as f32 / 2.0).abs() < 1.5);
     assert_eq!(
         labels_of(&renderer, &world, &far, None, 1.0),
@@ -1430,7 +1421,8 @@ fn label_shows_on_a_leaf_of_48_pixels_and_not_on_a_leaf_of_40_pixels() {
 }
 
 #[test]
-fn of_2_overlapping_labels_the_larger_shows_and_the_selected_wins_over_the_larger() {
+fn of_2_labels_with_overlapping_places_below_the_larger_is_below_and_the_selected_wins_over_the_larger()
+ {
     let Some(renderer) = renderer() else { return };
     let world = labelled(
         &[
@@ -1440,24 +1432,43 @@ fn of_2_overlapping_labels_the_larger_shows_and_the_selected_wins_over_the_large
         true,
     );
     let camera = front(&world, 30.0, 0.0);
+    let look = isometric();
+    let row = |name: &str| {
+        let centre = world.get(&id(name)).unwrap().centre;
+        camera.project(&look, centre, WIDTH, HEIGHT).unwrap()[1]
+    };
+    for (selection, first, second) in [
+        (None, "big", "small"),
+        (Some(Selection::Node(id("small"))), "small", "big"),
+    ] {
+        let labels = labels_of(&renderer, &world, &camera, selection.as_ref(), 1.0);
+        assert_eq!(named(&labels), (vec![first, second], Vec::new()));
+        assert!(labels.shown[0].rect[1] > row(first));
+        assert!(labels.shown[1].rect[3] < row(second));
+    }
+}
+
+#[test]
+fn label_with_no_free_place_is_hidden_with_the_label_that_its_first_place_overlaps() {
+    let Some(renderer) = renderer() else { return };
+    let world = labelled(
+        &[
+            ("n0", "device", Some("a-long-label-of-n0")),
+            ("n1", "device", Some("a-long-label-of-n1")),
+            ("n2", "device", Some("a-long-label-of-n2")),
+        ],
+        true,
+    );
+    let camera = front(&world, 30.0, 0.0);
     let labels = labels_of(&renderer, &world, &camera, None, 1.0);
     assert_eq!(
         named(&labels),
         (
-            vec!["big"],
-            vec!["label small hidden overlap=big".to_owned()]
+            vec!["n0", "n1"],
+            vec!["label n2 hidden overlap=n0".to_owned()]
         )
     );
-    assert_eq!(labels.hidden[0].cause, Cause::Overlap(id("big")));
-    let selected = Selection::Node(id("small"));
-    let labels = labels_of(&renderer, &world, &camera, Some(&selected), 1.0);
-    assert_eq!(
-        named(&labels),
-        (
-            vec!["small"],
-            vec!["label big hidden overlap=small".to_owned()]
-        )
-    );
+    assert_eq!(labels.hidden[0].cause, Cause::Overlap(id("n0")));
 }
 
 #[test]
@@ -1491,16 +1502,14 @@ fn two_renders_of_1_view_give_the_same_pixels_and_the_same_labels() {
     let other = Renderer::new().unwrap();
     assert_eq!(other.labels(&view, WIDTH, HEIGHT), labels);
     assert_eq!(other.render(&view, WIDTH, HEIGHT).unwrap(), first);
-    assert!(count(&first, [0x2A, 0x52, 0xD6]) > 0);
+    assert!(count(&first, [0x25, 0x63, 0xEB]) > 0);
 }
 
 #[test]
-fn label_partly_outside_the_frame_is_not_named() {
+fn label_with_each_place_partly_outside_the_frame_is_not_named() {
     let Some(renderer) = renderer() else { return };
-    let world = labelled(
-        &[("edge", "device", Some("a-long-label-at-the-edge"))],
-        true,
-    );
+    let text = "edge-".repeat(8);
+    let world = labelled(&[("edge", "device", Some(&text))], true);
     let inside = front(&world, 30.0, 0.0);
     assert_eq!(
         named(&labels_of(&renderer, &world, &inside, None, 1.0)).0,
@@ -1544,8 +1553,9 @@ fn label_sizes_and_the_size_to_show_a_label_scale_with_the_scale_factor() {
     let one = labels_of(&renderer, &world, &camera, None, 1.0);
     let two = labels_of(&renderer, &world, &camera, None, 2.0);
     let height = |labels: &Labels| labels.shown[0].rect[3] - labels.shown[0].rect[1];
-    assert_eq!(height(&one), 20.0);
-    assert_eq!(height(&two), 40.0);
+    let rect = label::LINE + 2.0 * label::HALO;
+    assert!((height(&one) - rect).abs() < 1e-3);
+    assert!((height(&two) - 2.0 * rect).abs() < 1e-3);
 }
 
 /// The sum of the channels of a pixel.
@@ -1586,7 +1596,7 @@ fn faintest_stem(image: &Image, pixels: impl Iterator<Item = (u32, u32)>) -> [u8
 
 fn near_text_colour(rgb: [u8; 3]) -> bool {
     rgb.iter()
-        .zip([0x15_u8, 0x19, 0x1F])
+        .zip([0x0F_u8, 0x17, 0x2A])
         .all(|(&channel, text)| channel.abs_diff(text) <= 20)
 }
 
@@ -1635,7 +1645,7 @@ fn stems_of_a_label_and_of_the_panel_text_reach_within_20_of_the_text_colour() {
                 .filter(|&(x, y)| {
                     let [r, g, b, _] = with.pixel(x, y);
                     with.pixel(x, y) != without.pixel(x, y)
-                        && ![[0x66, 0x72, 0x85], [0x2A, 0x52, 0xD6]].contains(&[r, g, b])
+                        && ![[0x76, 0x86, 0x9C], [0x25, 0x63, 0xEB]].contains(&[r, g, b])
                 }),
         )
     };
@@ -1647,13 +1657,13 @@ fn stems_of_a_label_and_of_the_panel_text_reach_within_20_of_the_text_colour() {
 
 /// The colours of the flow materials flow-1, flow-2, flow-drop, flow-unknown and flow-reply in
 /// the light scheme.
-const FLOW_1: [u8; 3] = [0x00, 0x6C, 0x78];
-const FLOW_2: [u8; 3] = [0x1F, 0x8A, 0x5C];
-const FLOW_DROP: [u8; 3] = [0xC8, 0x26, 0x1E];
-const FLOW_UNKNOWN: [u8; 3] = [0x1A, 0x8F, 0xD8];
-const FLOW_REPLY: [u8; 3] = [0x7B, 0x4F, 0xC9];
+const FLOW_1: [u8; 3] = [0x0E, 0x74, 0x90];
+const FLOW_2: [u8; 3] = [0x15, 0x80, 0x3D];
+const FLOW_DROP: [u8; 3] = [0xDC, 0x26, 0x26];
+const FLOW_UNKNOWN: [u8; 3] = [0x25, 0x63, 0xEB];
+const FLOW_REPLY: [u8; 3] = [0x7C, 0x3A, 0xED];
 /// The ground colour in the light scheme.
-const GROUND: [u8; 3] = [0xF4, 0xF5, 0xF8];
+const GROUND: [u8; 3] = [0xEB, 0xF0, 0xF6];
 
 /// The flow `flow-<number>` from client to server that answers flow-0.
 fn reply(number: usize) -> Flow {
@@ -1679,7 +1689,7 @@ fn frame_at(renderer: &Renderer, world: &World, look: &Look, time: f64) -> Image
 }
 
 #[test]
-fn reply_line_has_ground_pixels_at_a_period_of_14_pixels_along_a_straight_run() {
+fn reply_line_has_ground_pixels_at_a_period_of_16_pixels_along_a_straight_run() {
     let Some(renderer) = renderer() else { return };
     let look = Look {
         projection: Projection::Isometric,
@@ -1734,9 +1744,9 @@ fn reply_line_has_ground_pixels_at_a_period_of_14_pixels_along_a_straight_run() 
         .collect();
     let periods = starts
         .windows(2)
-        .filter(|pair| (13..=15).contains(&(pair[1] - pair[0])))
+        .filter(|pair| (15..=17).contains(&(pair[1] - pair[0])))
         .count();
-    assert!(periods >= 3, "{starts:?}");
+    assert!(periods >= 2, "{starts:?}");
     assert!(colours.contains(&GROUND), "{colours:?}");
 }
 
@@ -1762,11 +1772,23 @@ fn two_frames_1_second_apart_differ_only_near_the_packets() {
     let look = flat();
     let world = pair(&[Some(OutcomeKind::Deliver)]);
     let camera = Camera::home(&world, &look, ASPECT);
-    let [first, second] = [0.0, 1.0].map(|time| frame_at(&renderer, &world, &look, time));
+    let (width, height) = (4 * WIDTH, 4 * HEIGHT);
+    let [first, second] = [0.0, 1.0].map(|time| {
+        let view = View {
+            world: &world,
+            look: &look,
+            selection: None,
+            camera: &camera,
+            details: &[],
+            scale: 1.0,
+            time,
+        };
+        renderer.render(&view, width, height).unwrap()
+    });
     let line: Vec<[f32; 2]> = world.flows()[0]
         .points
         .iter()
-        .map(|point| camera.project(&look, *point, WIDTH, HEIGHT).unwrap())
+        .map(|point| camera.project(&look, *point, width, height).unwrap())
         .collect();
     let near = |[x, y]: [f32; 2]| {
         line.windows(2).any(|pair| {
@@ -1783,8 +1805,8 @@ fn two_frames_1_second_apart_differ_only_near_the_packets() {
         })
     };
     let mut differ = 0;
-    for row in 0..HEIGHT {
-        for column in 0..WIDTH {
+    for row in 0..height {
+        for column in 0..width {
             if first.pixel(column, row) != second.pixel(column, row) {
                 differ += 1;
                 assert!(

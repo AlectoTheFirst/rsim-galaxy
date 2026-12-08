@@ -839,7 +839,7 @@ impl World {
             }
             let height = siblings
                 .iter()
-                .map(|&node| placed[node].centre[1] - placed[node].size[1] / 4.0)
+                .map(|&node| placed[node].centre[1])
                 .fold(f64::MAX, f64::min);
             layered.insert(
                 parent,
@@ -1435,11 +1435,12 @@ impl World {
     }
 
     /// The steps from `from` to `to` through the facing sides of the 2 last nodes of `up` and
-    /// `down`: 2 adjacent children of a parent with the arrangement row, 1 or both with
-    /// children, or 2 children in 2 columns of a parent with the arrangement layers. The line
-    /// leaves the first along x by `leave`. It goes in the gap after the column of the first along
-    /// z to the free stretch of each column between them and along x through that column. In the
-    /// gap before the second it goes along y and z, and it enters the second along x by `leave`.
+    /// `down`: 2 distinct children of a parent with the arrangement row, or 2 children in 2
+    /// columns of a parent with the arrangement layers. The line leaves the first along x by
+    /// `leave`. For a row with siblings between them, it bypasses their combined z extent in 1
+    /// horizontal channel. For layers, it goes in the gap before each column between them along z
+    /// to a free stretch. In the gap before the second it aligns on z and y, and enters the second
+    /// along x by `leave`.
     fn side(&self, from: usize, to: usize, up: &[usize], down: &[usize]) -> Option<Vec<Step>> {
         let (&first, &second) = (up.last()?, down.last()?);
         let parent = self.parents[first];
@@ -1450,16 +1451,17 @@ impl World {
             Some(parent) => (&self.rules[parent], &self.children[parent]),
             None => (&self.root, &self.top),
         };
+        if rule.gap <= TOLERANCE {
+            return None;
+        }
         let place = |node: usize| siblings.iter().position(|&sibling| sibling == node);
         let column = |node: usize| match rule.arrangement {
             Arrangement::Layers => Some(self.columns[node]),
             _ => place(node),
         };
         let fits = match rule.arrangement {
-            Arrangement::Row => {
-                (self.has_children[first] || self.has_children[second])
-                    && place(first)?.abs_diff(place(second)?) == 1
-            }
+            Arrangement::Row => true,
+            Arrangement::Layers => self.columns[first] != self.columns[second],
             _ => false,
         };
         if !fits {
@@ -1491,30 +1493,91 @@ impl World {
                     if side * x < side * least { x } else { least }
                 })
         };
-        let between: Vec<usize> = match rule.arrangement {
-            Arrangement::Layers => {
-                let [low, high] = [self.columns[first], self.columns[second]];
-                let mut list: Vec<usize> = (low.min(high) + 1..low.max(high)).collect();
-                if side < 0.0 {
-                    list.reverse();
-                }
-                list
-            }
-            _ => Vec::new(),
-        };
         let mut point = start;
         let mut room = self.rise_room(first, start, lateral(0));
-        for &inner in &between {
-            let members = self.members(parent, inner);
-            let turn = near(&mut members.iter().copied()) - side * rule.gap / 2.0;
-            point[0] = turn;
-            steps.push(Step::new(point, room));
-            let (z, next) = self.free(members, point[2], end[2], rule.gap);
-            if z != point[2] {
-                point[2] = z;
-                steps.push(Step::new(point, rule.gap / 2.0 * ROOM));
+        match rule.arrangement {
+            Arrangement::Row => {
+                let (p1, p2) = (place(first)?, place(second)?);
+                let between: Vec<usize> = if p1 < p2 {
+                    siblings[p1 + 1..p2].to_vec()
+                } else {
+                    siblings[p2 + 1..p1].iter().rev().copied().collect()
+                };
+                if !between.is_empty() {
+                    let min_z = between
+                        .iter()
+                        .map(|&n| self.placed[n].centre[2] - self.placed[n].size[2] / 2.0)
+                        .fold(f64::MAX, f64::min);
+                    let max_z = between
+                        .iter()
+                        .map(|&n| self.placed[n].centre[2] + self.placed[n].size[2] / 2.0)
+                        .fold(f64::MIN, f64::max);
+                    let turn_start = near(&mut std::iter::once(between[0])) - side * rule.gap / 2.0;
+                    let clear_now = (min_z - point[2]).max(point[2] - max_z);
+                    if clear_now >= rule.gap / 4.0 - TOLERANCE {
+                        room = room.min(clear_now * ROOM);
+                    } else {
+                        let (back_cand, front_cand) = match parent {
+                            Some(p) => {
+                                let p_box = &self.placed[p];
+                                let p_low = p_box.centre[2] - p_box.size[2] / 2.0;
+                                let p_high = p_box.centre[2] + p_box.size[2] / 2.0;
+                                let back_gap = min_z - p_low;
+                                let front_gap = p_high - max_z;
+                                (
+                                    (back_gap > TOLERANCE)
+                                        .then(|| (min_z - back_gap / 2.0, back_gap / 2.0 * ROOM)),
+                                    (front_gap > TOLERANCE)
+                                        .then(|| (max_z + front_gap / 2.0, front_gap / 2.0 * ROOM)),
+                                )
+                            }
+                            None => {
+                                let offset = (rule.margin / 2.0).clamp(0.45, 0.85);
+                                (
+                                    Some((min_z - offset, offset * ROOM)),
+                                    Some((max_z + offset, offset * ROOM)),
+                                )
+                            }
+                        };
+                        let mid_z = (start[2] + end[2]) / 2.0;
+                        let (z_bypass, bypass_room) = match (back_cand, front_cand) {
+                            (Some(b), Some(f)) => {
+                                let db = (b.0 - mid_z).abs();
+                                let df = (f.0 - mid_z).abs();
+                                if db <= df + TOLERANCE { b } else { f }
+                            }
+                            (Some(b), None) => b,
+                            (None, Some(f)) => f,
+                            (None, None) => return None,
+                        };
+                        point[0] = turn_start;
+                        steps.push(Step::new(point, room));
+                        point[2] = z_bypass;
+                        steps.push(Step::new(point, rule.gap / 2.0 * ROOM));
+                        room = bypass_room;
+                    }
+                }
             }
-            room = next;
+            Arrangement::Layers => {
+                let [low, high] = [self.columns[first], self.columns[second]];
+                let mut between: Vec<usize> = (low.min(high) + 1..low.max(high)).collect();
+                if side < 0.0 {
+                    between.reverse();
+                }
+                for &inner in &between {
+                    let members = self.members(parent, inner);
+                    let turn = near(&mut members.iter().copied()) - side * rule.gap / 2.0;
+                    point[0] = turn;
+                    steps.push(Step::new(point, room));
+                    let (z, next) = self.free(parent, members, point[2], end[2], rule.gap);
+                    if z != point[2] {
+                        point[2] = z;
+                        steps.push(Step::new(point, rule.gap / 2.0 * ROOM));
+                    }
+                    room = next;
+                }
+            }
+            _ => return None,
         }
         let last = match rule.arrangement {
             Arrangement::Layers => self.members(parent, self.columns[second]),
@@ -1526,11 +1589,11 @@ impl World {
         for axis in [1, 2] {
             if point[axis] != end[axis] {
                 point[axis] = end[axis];
-                let lanes = None::<usize>;
-                steps.push(Step::new(point, rule.gap / 2.0 * ROOM).along(lanes));
+                steps.push(Step::new(point, rule.gap / 2.0 * ROOM));
             }
         }
         back[0].room = self.rise_room(second, end, lateral(0));
+        back[0].lanes = None;
         steps.extend(back);
         Some(steps)
     }
@@ -1552,7 +1615,7 @@ impl World {
         for (place, &inner) in chain.iter().enumerate() {
             let outer = chain.get(place + 1).copied();
             let lanes = outer
-                .filter(|&outer| exit_axis(self.rules[outer].arrangement) == 0)
+                .filter(|&outer| side > 0.0 && exit_axis(self.rules[outer].arrangement) == 0)
                 .map(|_| 1);
             let toward = lanes.map_or(lateral(0), unit);
             if side * (face(inner) - point[0]) > TOLERANCE {
@@ -1565,6 +1628,9 @@ impl World {
             };
             let rule = &self.rules[outer];
             let out = [face(outer), point[1], point[2]];
+            if side * (out[0] - point[0]) <= TOLERANCE {
+                continue;
+            }
             let clear = self.clearance(outer, inner, point, out);
             if clear >= LANE {
                 let mut room = self.rise_room(inner, point, toward);
@@ -1576,10 +1642,10 @@ impl World {
                 continue;
             }
             let (axis, corridor) = self.corridor(Some(outer));
-            if axis != 1 {
+            if axis != 1 || rule.gap <= TOLERANCE {
                 return None;
             }
-            let room = self.rise_room(inner, point, lateral(0));
+            let room = self.rise_room(inner, point, toward);
             let middle = self.placed[inner].centre[0]
                 + side * (self.placed[inner].size[0] / 2.0 + rule.gap / 2.0);
             if side * (middle - point[0]) > TOLERANCE {
@@ -1603,20 +1669,28 @@ impl World {
             .map_or(&[], Vec::as_slice)
     }
 
-    /// The steps of the wire from `from` to `to` in a later column of a parent with the
-    /// arrangement layers.
+    /// The steps of the wire from `from` to `to` in distinct columns of a parent with the
+    /// arrangement layers, when both are leaves.
     fn wire(&self, from: usize, to: usize) -> Option<Vec<Step>> {
         let parent = self.parents[from];
-        if parent != self.parents[to] {
+        if parent != self.parents[to] || self.has_children[from] || self.has_children[to] {
             return None;
         }
         let rule = match parent {
             Some(parent) => &self.rules[parent],
             None => &self.root,
         };
-        if rule.arrangement != Arrangement::Layers || self.columns[to] <= self.columns[from] {
+        if rule.arrangement != Arrangement::Layers
+            || self.columns[to] == self.columns[from]
+            || rule.gap <= TOLERANCE
+        {
             return None;
         }
+        let side = if self.columns[to] > self.columns[from] {
+            1.0
+        } else {
+            -1.0
+        };
         let height = self.layered.get(&parent)?.height;
         let level = |node: usize| {
             let mut point = self.placed[node].centre;
@@ -1627,18 +1701,28 @@ impl World {
         let mut steps = vec![Step::new(level(from), 0.0)];
         let mut z = level(from)[2];
         let mut room = depth(from);
-        for column in self.columns[from] + 1..=self.columns[to] {
+        let cols: Vec<usize> = if side > 0.0 {
+            (self.columns[from] + 1..=self.columns[to]).collect()
+        } else {
+            (self.columns[to]..self.columns[from]).rev().collect()
+        };
+        for column in cols {
             let members = self.members(parent, column);
-            let left = members
+            let edge = members
                 .iter()
-                .map(|&node| self.placed[node].centre[0] - self.placed[node].size[0] / 2.0)
-                .fold(f64::MAX, f64::min);
-            let turn = left - rule.gap / 2.0;
+                .map(|&node| {
+                    let placed = &self.placed[node];
+                    placed.centre[0] - side * placed.size[0] / 2.0
+                })
+                .fold(side * f64::MAX, |least, x| {
+                    if side * x < side * least { x } else { least }
+                });
+            let turn = edge - side * rule.gap / 2.0;
             steps.push(Step::new([turn, height, z], room));
             let (target, next) = if column == self.columns[to] {
                 (self.placed[to].centre[2], depth(to))
             } else {
-                self.free(members, z, self.placed[to].centre[2], rule.gap)
+                self.free(parent, members, z, self.placed[to].centre[2], rule.gap)
             };
             if target != z {
                 steps.push(Step::new([turn, height, target], rule.gap / 2.0 * ROOM));
@@ -1653,8 +1737,15 @@ impl World {
     /// The coordinate on z of the free stretch of the column of `members` nearest to `z`, then
     /// nearest to `goal`, then the largest, and its room: `z` itself when a quarter of `gap` or
     /// more lies between it and each node of the column, the middle of each stretch between 2
-    /// nodes of the column, and half of `gap` before the first and after the last node.
-    fn free(&self, members: &[usize], z: f64, goal: f64, gap: f64) -> (f64, f64) {
+    /// nodes of the column, and outside the first and last node staying within `parent`.
+    fn free(
+        &self,
+        parent: Option<usize>,
+        members: &[usize],
+        z: f64,
+        goal: f64,
+        gap: f64,
+    ) -> (f64, f64) {
         let mut spans: Vec<[f64; 2]> = members
             .iter()
             .map(|&node| {
@@ -1673,7 +1764,25 @@ impl World {
         if clear >= gap / 4.0 - TOLERANCE {
             return (z, clear * ROOM);
         }
-        let mut candidates = vec![(first[0] - gap / 2.0, gap / 2.0)];
+        let (back_pad, front_pad) = match parent {
+            Some(p) => {
+                let p_box = &self.placed[p];
+                let p_low = p_box.centre[2] - p_box.size[2] / 2.0;
+                let p_high = p_box.centre[2] + p_box.size[2] / 2.0;
+                (
+                    (gap / 2.0).min(((first[0] - p_low) / 2.0).max(0.0)),
+                    (gap / 2.0).min(
+                        ((p_high - spans.iter().map(|s| s[1]).fold(f64::MIN, f64::max)) / 2.0)
+                            .max(0.0),
+                    ),
+                )
+            }
+            None => (gap / 2.0, gap / 2.0),
+        };
+        let mut candidates = Vec::new();
+        if back_pad > TOLERANCE {
+            candidates.push((first[0] - back_pad, back_pad));
+        }
         let mut reach = first[1];
         for span in &spans[1..] {
             if span[0] - reach > TOLERANCE {
@@ -1681,7 +1790,9 @@ impl World {
             }
             reach = reach.max(span[1]);
         }
-        candidates.push((reach + gap / 2.0, gap / 2.0));
+        if front_pad > TOLERANCE {
+            candidates.push((reach + front_pad, front_pad));
+        }
         candidates
             .into_iter()
             .min_by(|first, second| {
@@ -1689,7 +1800,7 @@ impl World {
                     .abs()
                     .total_cmp(&(second.0 - z).abs())
                     .then((first.0 - goal).abs().total_cmp(&(second.0 - goal).abs()))
-                    .then(second.0.total_cmp(&first.0))
+                    .then(first.0.total_cmp(&second.0))
             })
             .map_or((z, gap / 2.0 * ROOM), |(at, room)| (at, room * ROOM))
     }
@@ -2440,7 +2551,7 @@ fn exit_axis(arrangement: Arrangement) -> usize {
 
 /// Size of a node in its rack form: a leaf of a shape with a rack form whose parent has the
 /// arrangement stack.
-pub const RACK_FORM: Vec3 = [1.6, 0.3, 1.0];
+pub const RACK_FORM: Vec3 = [1.6, 0.34, 1.0];
 
 /// Height of the floor plate of a node with children. Its children stand on it.
 pub const PLATE: f64 = 0.06;
@@ -2449,7 +2560,7 @@ pub const PLATE: f64 = 0.06;
 const TOLERANCE: f64 = 1e-9;
 
 /// The largest distance between 2 adjacent lanes.
-const LANE: f64 = 0.45;
+pub const LANE: f64 = 0.22;
 
 /// The largest count of links between adjacent columns of the arrangement layers that `order`
 /// orders.
@@ -2541,9 +2652,9 @@ impl Run {
             [
                 run.sides[0],
                 run.sides[0] * run.low,
-                lanes[0],
                 run.sides[1],
                 -run.sides[1] * run.high,
+                lanes[0],
                 lanes[1],
             ]
         };
