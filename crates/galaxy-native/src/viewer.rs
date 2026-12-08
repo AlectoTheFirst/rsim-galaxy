@@ -19,22 +19,22 @@ pub const TOOLS: &[wire::Tool] = &[
     wire::Tool {
         name: "undo",
         description: "Revert the last operation",
-        schema: r#"{"type":"object","properties":{}}"#,
+        schema: r#"{"type":"object","properties":{},"additionalProperties":false}"#,
     },
     wire::Tool {
         name: "describe",
         description: "World text",
-        schema: r#"{"type":"object","properties":{}}"#,
+        schema: r#"{"type":"object","properties":{},"additionalProperties":false}"#,
     },
     wire::Tool {
         name: "frame",
         description: "Image of the frame",
-        schema: r#"{"type":"object","properties":{"width":{"type":"integer","minimum":16,"maximum":4096},"height":{"type":"integer","minimum":16,"maximum":4096}}}"#,
+        schema: r#"{"type":"object","properties":{"width":{"type":"integer","minimum":16,"maximum":4096},"height":{"type":"integer","minimum":16,"maximum":4096}},"additionalProperties":false}"#,
     },
     wire::Tool {
         name: "sources",
         description: "Sources",
-        schema: r#"{"type":"object","properties":{}}"#,
+        schema: r#"{"type":"object","properties":{},"additionalProperties":false}"#,
     },
 ];
 
@@ -128,6 +128,11 @@ impl Viewer {
         camera: Option<Camera>,
         lines: bool,
     ) -> Reply {
+        if let Some(tool) = TOOLS.iter().find(|tool| tool.name == name)
+            && let Err(refusal) = wire::known(tool, arguments, &[])
+        {
+            return Reply::refused(refusal.to_string());
+        }
         match name {
             "undo" => match self.model.undo() {
                 Some(change) => {

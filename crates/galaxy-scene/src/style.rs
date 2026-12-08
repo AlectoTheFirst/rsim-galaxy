@@ -80,6 +80,48 @@ pub struct Look {
     pub scale: Scale,
 }
 
+/// The members of a look that a set look gives. A member of `None` keeps the value of the look.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LookChange {
+    pub projection: Option<Projection>,
+    pub space: Option<Space>,
+    pub light: Option<Light>,
+    pub lines: Option<Lines>,
+    pub scheme: Option<Scheme>,
+    pub widths: Option<Widths>,
+    pub scale: Option<Scale>,
+}
+
+impl LookChange {
+    /// The look with the members of the change.
+    pub fn apply(&self, look: Look) -> Look {
+        Look {
+            projection: self.projection.unwrap_or(look.projection),
+            space: self.space.unwrap_or(look.space),
+            light: self.light.unwrap_or(look.light),
+            lines: self.lines.unwrap_or(look.lines),
+            scheme: self.scheme.unwrap_or(look.scheme),
+            widths: self.widths.unwrap_or(look.widths),
+            scale: self.scale.unwrap_or(look.scale),
+        }
+    }
+}
+
+impl From<Look> for LookChange {
+    /// The change that sets each member of `look`.
+    fn from(look: Look) -> Self {
+        Self {
+            projection: Some(look.projection),
+            space: Some(look.space),
+            light: Some(look.light),
+            lines: Some(look.lines),
+            scheme: Some(look.scheme),
+            widths: Some(look.widths),
+            scale: Some(look.scale),
+        }
+    }
+}
+
 /// The style of a world: the rule set, the look, and the defined shapes and the materials.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Style {

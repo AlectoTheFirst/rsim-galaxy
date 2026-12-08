@@ -77,6 +77,9 @@ pub fn read(sources: Option<&Sources>, arguments: &Json, origin: Origin) -> Resu
                 ..refusal(field, Code::Value, valid)
             }]));
         }
+        Err(WireRefusal::Unknown { member, valid }) => {
+            return Err(refusal(&member, Code::Value, valid).into());
+        }
         Err(other) => return Err(refusal("arguments", Code::Value, other.to_string()).into()),
     };
     if hash.is_some() && origin == Origin::Call {
