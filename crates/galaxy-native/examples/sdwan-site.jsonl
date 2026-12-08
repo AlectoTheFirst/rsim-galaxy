@@ -1,0 +1,23 @@
+{"name":"add_node","arguments":{"name":"office","kind":"site","label":"Office"}}
+{"name":"add_node","arguments":{"name":"laptop-1","kind":"laptop","in":"office","fields":{"ip":"192.0.2.21"}}}
+{"name":"add_node","arguments":{"name":"ap-1","kind":"access-point","in":"office","fields":{"ip":"192.0.2.2"}}}
+{"name":"add_node","arguments":{"name":"sdwan-edge","kind":"router","in":"office","label":"SD-WAN edge","fields":{"ip":"192.0.2.1","wan":"198.51.100.10"}}}
+{"name":"add_node","arguments":{"name":"isp","kind":"network","label":"ISP underlay"}}
+{"name":"add_node","arguments":{"name":"isp-r1","kind":"router","in":"isp","fields":{"ip":"198.51.100.1"}}}
+{"name":"add_node","arguments":{"name":"isp-r2","kind":"router","in":"isp","fields":{"ip":"198.51.100.2"}}}
+{"name":"add_node","arguments":{"name":"isp-r3","kind":"router","in":"isp","fields":{"ip":"203.0.113.1"}}}
+{"name":"add_node","arguments":{"name":"datacenter","kind":"site","label":"Datacenter"}}
+{"name":"add_node","arguments":{"name":"sdwan-hub","kind":"router","in":"datacenter","label":"SD-WAN hub","fields":{"ip":"203.0.113.10"}}}
+{"name":"add_node","arguments":{"name":"dc-core","kind":"switch","in":"datacenter","fields":{"ip":"203.0.113.20"}}}
+{"name":"add_node","arguments":{"name":"rack-1","kind":"rack","in":"datacenter"}}
+{"name":"add_node","arguments":{"name":"dc-fw","kind":"firewall","in":"rack-1","fields":{"ip":"203.0.113.30"}}}
+{"name":"add_node","arguments":{"name":"srv-1","kind":"server","in":"rack-1","fields":{"ip":"203.0.113.41"}}}
+{"name":"add_node","arguments":{"name":"srv-2","kind":"server","in":"rack-1","fields":{"ip":"203.0.113.42"}}}
+{"name":"add_node","arguments":{"name":"srv-3","kind":"server","in":"rack-1","fields":{"ip":"203.0.113.43"}}}
+{"name":"add_flow","arguments":{"name":"tunnel","path":["laptop-1","ap-1","sdwan-edge","sdwan-hub","dc-core","dc-fw","srv-1"],"outcome":{"kind":"deliver"},"magnitude":{"value":40000000,"unit":"bit/s"},"fields":{"tunnel":"ipsec-1"}}}
+{"name":"add_flow","arguments":{"name":"tunnel-reply","path":["srv-1","dc-fw","dc-core","sdwan-hub","sdwan-edge","ap-1","laptop-1"],"outcome":{"kind":"deliver"},"magnitude":{"value":120000000,"unit":"bit/s"},"reply_to":"tunnel"}}
+{"name":"add_flow","arguments":{"name":"underlay","path":["sdwan-edge","isp-r1","isp-r2","isp-r3","sdwan-hub"],"outcome":{"kind":"deliver"},"magnitude":{"value":160000000,"unit":"bit/s"}}}
+{"name":"add_flow","arguments":{"name":"underlay-b","path":["sdwan-edge","isp-r1","isp-r3"],"outcome":{"kind":"unknown","reason":"no route state for isp-r3"},"magnitude":{"value":5000000,"unit":"bit/s"}}}
+{"name":"add_flow","arguments":{"name":"guest-ssh","path":["laptop-1","ap-1","sdwan-edge","sdwan-hub","dc-core","dc-fw"],"outcome":{"kind":"drop","reason":"policy deny-guest"},"magnitude":{"value":2000000,"unit":"bit/s"}}}
+{"name":"add_flow","arguments":{"name":"backup","path":["srv-1","srv-2"],"outcome":{"kind":"deliver"},"magnitude":{"value":800000000,"unit":"bit/s"}}}
+{"name":"add_flow","arguments":{"name":"replica","path":["srv-3","dc-core","sdwan-hub"],"outcome":{"kind":"exit"},"magnitude":{"value":30000000,"unit":"bit/s"}}}

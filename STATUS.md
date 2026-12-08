@@ -14,7 +14,7 @@ The Cargo workspace has 3 crates, `galaxy-scene`, `galaxy-render` and `galaxy-na
 Complete:
 
 - the relations: nodes with a kind, a parent, a label and the data of the source, and flows with their path, their outcome and the data of the source
-- the rule set with the arrangements row, stack, grid and layers, the order of each column of the arrangement layers that reduces the crossings of the flows, and the shapes box, cylinder, router, switch, firewall, device, access-point, workstation, cloud, layer3-switch, server, laptop and load-balancer, and the expansion that gives each node a box
+- the rule set with the arrangements row, stack, grid and layers, the order of each column of the arrangement layers that reduces the crossings of the flows, and the shapes box, cylinder, router, switch, firewall, device, access-point, workstation, cloud, layer3-switch, server, laptop and load-balancer, and the expansion that gives each node a box, with each child on the floor plate of its parent and the rack form of a device in a stack
 - the library: the operation define_shape with the parts box, cylinder and prism in the unit box of the shape and the symbol, the operation set_material with the built-in materials and up to 64 materials, up to 64 defined shapes with a vertex budget of 1,000,000 for the library, and the rules that name a defined shape
 - the flow lines through the doors and the corridors of the containers of their path, with the corridor of a stack beside its children, the line between 2 adjacent containers of a row through their facing sides, and the wires of the arrangement layers on the floor through the gaps and the free stretches of the columns
 - the lanes of the flow lines: the segments of a bundle side by side in distinct lanes, in the order of the sides from which they come and of the lanes of the runs before and after them, with a spacing for each bundle that keeps clear of parallel segments, the lanes at the side door of a router, a switch or an access point outside the node, the lanes along x in the corridor of a stack and along y at the doors of its children, the lane change at the corner of a run along y, 1 lane change on a segment along y between 2 runs, no common stretch of 2 lines outside a node, and the lanes of the last drawn paths kept in the world
@@ -56,7 +56,8 @@ Complete:
 - no top symbol on a node below another node of a stack, with its body up to the node above it, and the brick block of a firewall in that place
 - the edges of the open nodes behind the nodes and the lines in them
 - the meshes of the defined shapes from their parts, built again when the library changes, and the material table with the colours of set_material for up to 64 materials, with the colour of the body
-- the shading with sky light, edge bands, contact shade and highlight, and the floor shadows
+- the shading with sky light, edge bands, the contact shade near the floor of the parent and highlight, and the floor shadows
+- the palette of the light and the dark scheme with the order ground, grid, floor plate, shell edge, device, edge and flow
 - the panel of the selection with the data of the source, in the freest corner of the frame, in Inter and JetBrains Mono from the distance-field atlas
 - the labels of the nodes: the place at each detail state, JetBrains Mono at 600 with a halo, the selection colour of the selected node, the priority order, the greedy placement with the overlap grid, no label cut by the frame, the limits of the candidates and the glyphs, and the scene text of the shown and the hidden labels
 - the signed distance-field atlas of the glyphs from the coverage of `ab_glyph` by 8SSEDT, cleared when it is full

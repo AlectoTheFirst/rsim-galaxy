@@ -131,7 +131,7 @@ fn image_has_the_ground_colour_in_its_corner_and_the_flow_colour_in_view() {
 #[test]
 fn look_with_ground_has_the_grid_and_the_floating_look_has_none() {
     let Some(renderer) = renderer() else { return };
-    let grid = [0xDD, 0xE1, 0xE7];
+    let grid = [0xE8, 0xEB, 0xF0];
     let ground = render(&renderer, &Look::default(), None);
     let floating = Look {
         space: Space::Floating,
@@ -139,6 +139,26 @@ fn look_with_ground_has_the_grid_and_the_floating_look_has_none() {
     };
     assert!(count(&ground, grid) > 0);
     assert_eq!(count(&render(&renderer, &floating, None), grid), 0);
+}
+
+#[test]
+fn plate_of_an_open_node_has_the_shell_colour_in_each_scheme() {
+    let Some(renderer) = renderer() else { return };
+    for (scheme, shell) in [
+        (Scheme::Light, [0xF8, 0xF9, 0xFB]),
+        (Scheme::Dark, [0x1D, 0x24, 0x2D]),
+    ] {
+        let look = Look {
+            scheme,
+            ..Look::default()
+        };
+        let image = render(&renderer, &look, None);
+        assert!(
+            count(&image, shell) > 100,
+            "{scheme:?} {}",
+            count(&image, shell)
+        );
+    }
 }
 
 #[test]
@@ -194,7 +214,11 @@ fn pick_at_the_pixel_of_a_node_gives_the_node_or_an_ancestor_in_each_projection(
         for name in ["client", "dns"] {
             let [x, y] = pixel_of(&world, &look, name);
             let picked = renderer.pick(&view, WIDTH, HEIGHT, x, y).unwrap();
-            assert_eq!(picked, Some(Selection::Node(id(name))), "{name}");
+            let drawn = [name, "site-a"].map(|name| Selection::Node(id(name)));
+            assert!(
+                drawn.contains(picked.as_ref().unwrap()),
+                "{name} {picked:?}"
+            );
         }
         let [x, y] = pixel_of(&world, &look, "fw-01.in");
         let picked = renderer.pick(&view, WIDTH, HEIGHT, x, y).unwrap();
@@ -282,7 +306,7 @@ fn node_of_a_cylinder_kind_leaves_the_corners_of_its_box_empty() {
         space: Space::Floating,
         ..Look::default()
     };
-    let surface = [0xFF, 0xFF, 0xFF];
+    let surface = [0xE9, 0xED, 0xF2];
     let frame = |shape: Shape| {
         let rules = RuleSet {
             root: Rule {
@@ -519,7 +543,7 @@ fn router_shows_its_arrows_near_and_no_arrows_far() {
     let far = one_node(&renderer, Shape::Router, [1.6, 0.4, 1.6], 14.0);
     assert!(count(&near, symbol) > 100, "{}", count(&near, symbol));
     assert_eq!(count(&far, symbol), 0);
-    assert!(count(&far, [0xFF, 0xFF, 0xFF]) > 0);
+    assert!(count(&far, [0xE9, 0xED, 0xF2]) > 0);
 }
 
 #[test]
@@ -921,10 +945,10 @@ fn symbols_keep_their_aspect_on_a_long_flat_node_and_on_a_tall_narrow_node() {
     let above = [0.0, 1.0, -0.3];
     let front = [0.0, -0.6, 1.0];
     for (shape, reference) in [
-        (Shape::Switch, [1.6, 0.35, 1.6]),
-        (Shape::Router, [1.6, 0.4, 1.6]),
-        (Shape::LayerThreeSwitch, [1.6, 0.35, 1.6]),
-        (Shape::AccessPoint, [1.4, 0.35, 1.0]),
+        (Shape::Switch, [1.4, 0.3, 1.0]),
+        (Shape::Router, [1.3, 0.35, 1.3]),
+        (Shape::LayerThreeSwitch, [1.4, 0.3, 1.0]),
+        (Shape::AccessPoint, [1.0, 0.25, 0.8]),
         (Shape::LoadBalancer, [1.6, 0.4, 1.2]),
     ] {
         for direction in [above, front] {
@@ -1250,7 +1274,7 @@ fn symbol_of_a_defined_shape_keeps_its_aspect_at_the_rule_size_and_on_a_node_of_
         aspect(&middle, SYMBOL)
     };
     let larger = plate(plate_library(true), true);
-    assert_eq!(larger.get(&id("plate-a")).unwrap().size, [2.0, 1.5, 2.0]);
+    assert_eq!(larger.get(&id("plate-a")).unwrap().size, [2.0, 1.06, 2.0]);
     let expected = from_above(plate(plate_library(false), false));
     assert!(expected > 1.6, "{expected}");
     for (world, name) in [
@@ -1611,7 +1635,7 @@ fn stems_of_a_label_and_of_the_panel_text_reach_within_20_of_the_text_colour() {
                 .filter(|&(x, y)| {
                     let [r, g, b, _] = with.pixel(x, y);
                     with.pixel(x, y) != without.pixel(x, y)
-                        && ![[0x85, 0x8E, 0x9C], [0x2A, 0x52, 0xD6]].contains(&[r, g, b])
+                        && ![[0x66, 0x72, 0x85], [0x2A, 0x52, 0xD6]].contains(&[r, g, b])
                 }),
         )
     };

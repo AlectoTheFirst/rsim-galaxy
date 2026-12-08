@@ -148,13 +148,13 @@ impl Default for Style {
             label: true,
         };
         let kinds = [
-            ("site", rule(Arrangement::Grid, [4.0, 1.0, 4.0], 1.0, 1.0)),
+            ("site", rule(Arrangement::Grid, [4.0, 1.0, 4.0], 0.6, 0.6)),
             (
                 "location",
                 rule(Arrangement::Grid, [4.0, 1.0, 4.0], 1.0, 0.75),
             ),
             ("room", rule(Arrangement::Grid, [3.0, 1.0, 3.0], 0.75, 0.5)),
-            ("rack", rule(Arrangement::Stack, [1.0, 2.0, 1.0], 0.1, 1.0)),
+            ("rack", rule(Arrangement::Stack, [1.0, 2.0, 1.0], 0.04, 0.3)),
             (
                 "device",
                 Rule {
@@ -166,28 +166,28 @@ impl Default for Style {
                 "router",
                 Rule {
                     shape: Shape::Router,
-                    ..rule(Arrangement::Stack, [1.6, 0.4, 1.6], 0.5, 0.5)
+                    ..rule(Arrangement::Stack, [1.3, 0.35, 1.3], 0.5, 0.5)
                 },
             ),
             (
                 "switch",
                 Rule {
                     shape: Shape::Switch,
-                    ..rule(Arrangement::Stack, [1.6, 0.35, 1.6], 0.5, 0.5)
+                    ..rule(Arrangement::Stack, [1.4, 0.3, 1.0], 0.5, 0.5)
                 },
             ),
             (
                 "l3-switch",
                 Rule {
                     shape: Shape::LayerThreeSwitch,
-                    ..rule(Arrangement::Stack, [1.6, 0.35, 1.6], 0.5, 0.5)
+                    ..rule(Arrangement::Stack, [1.4, 0.3, 1.0], 0.5, 0.5)
                 },
             ),
             (
                 "firewall",
                 Rule {
                     shape: Shape::Firewall,
-                    ..rule(Arrangement::Stack, [1.6, 1.2, 0.8], 0.5, 0.5)
+                    ..rule(Arrangement::Stack, [1.4, 1.0, 0.7], 0.5, 0.5)
                 },
             ),
             (
@@ -198,7 +198,7 @@ impl Default for Style {
                 "access-point",
                 Rule {
                     shape: Shape::AccessPoint,
-                    ..rule(Arrangement::Stack, [1.4, 0.35, 1.0], 0.5, 0.5)
+                    ..rule(Arrangement::Stack, [1.0, 0.25, 0.8], 0.5, 0.5)
                 },
             ),
             (
@@ -219,7 +219,7 @@ impl Default for Style {
                 "laptop",
                 Rule {
                     shape: Shape::Laptop,
-                    ..rule(Arrangement::Row, [1.2, 0.8, 1.0], 0.5, 0.5)
+                    ..rule(Arrangement::Row, [1.0, 0.7, 0.8], 0.5, 0.5)
                 },
             ),
             (
@@ -233,7 +233,7 @@ impl Default for Style {
                 "network",
                 Rule {
                     shape: Shape::Cloud,
-                    ..rule(Arrangement::Row, [1.8, 1.1, 0.7], 0.5, 0.5)
+                    ..rule(Arrangement::Row, [1.8, 1.1, 0.7], 0.5, 0.4)
                 },
             ),
             (

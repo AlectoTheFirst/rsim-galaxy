@@ -176,6 +176,7 @@ struct Fragment {
     @location(8) @interpolate(flat) high: vec3<f32>,
     @location(9) @interpolate(flat) plate: f32,
     @location(10) @interpolate(flat) dash: vec3<f32>,
+    @location(11) @interpolate(flat) floor: f32,
 }
 
 @vertex
@@ -212,6 +213,7 @@ fn place(corner: Corner, instance: Instance, world: vec3<f32>, fitted: Fitted) -
     out.low = instance.centre.xyz - instance.size.xyz * 0.5;
     out.high = instance.centre.xyz + instance.size.xyz * 0.5;
     out.plate = instance.reference.y;
+    out.floor = instance.centre.w;
     out.dash = instance.reference;
     return out;
 }
@@ -229,8 +231,8 @@ fn fragment_main(fragment: Fragment) -> @location(0) vec4<f32> {
     let normal = normalize(fragment.normal);
     let sun = frame.sun.xyz;
     let ambient = frame.sun.w;
-    let sky = mix(ambient * 0.78, ambient * 1.06, normal.y * 0.5 + 0.5);
-    let direct = max(dot(normal, sun), 0.0) * (1.0 - ambient) * 1.1;
+    let sky = mix(ambient * 0.8, ambient * 1.1, normal.y * 0.5 + 0.5);
+    let direct = max(dot(normal, sun), 0.0) * (1.0 - ambient) * 0.9;
 
     let size = fragment.size;
     var bevel = 1.0;
@@ -253,12 +255,12 @@ fn fragment_main(fragment: Fragment) -> @location(0) vec4<f32> {
 
     var contact = 1.0;
     if frame.eye.w > 0.5 {
-        contact = mix(0.72, 1.0, smoothstep(0.0, 0.45, fragment.world.y));
+        contact = mix(0.85, 1.0, smoothstep(0.0, 0.15, fragment.world.y - fragment.floor));
     }
 
     let view = normalize(frame.eye.xyz - fragment.world);
     let half = normalize(sun + view);
-    let highlight = pow(max(dot(normal, half), 0.0), 48.0) * 0.12;
+    let highlight = pow(max(dot(normal, half), 0.0), 48.0) * 0.06;
 
     let light = (sky + direct) * bevel * contact;
     return vec4<f32>(base * light + vec3<f32>(highlight), 1.0);
