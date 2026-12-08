@@ -158,6 +158,11 @@ fn text_of_frame_has_the_count_line_and_at_most_256_hidden_lines() {
     call(
         &mut viewer,
         "set_rule",
+        r#"{"kind":"site","arrangement":"grid"}"#,
+    );
+    call(
+        &mut viewer,
+        "set_rule",
         r#"{"kind":"device","arrangement":"row","size":[4,4,4]}"#,
     );
     let label = "x".repeat(100);

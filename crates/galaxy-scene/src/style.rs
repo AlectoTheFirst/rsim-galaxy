@@ -148,13 +148,19 @@ impl Default for Style {
             label: true,
         };
         let kinds = [
-            ("site", rule(Arrangement::Grid, [4.0, 1.0, 4.0], 0.6, 0.6)),
+            (
+                "site",
+                rule(Arrangement::Layers, [4.0, 1.0, 4.0], 0.75, 0.65),
+            ),
             (
                 "location",
                 rule(Arrangement::Grid, [4.0, 1.0, 4.0], 1.0, 0.75),
             ),
             ("room", rule(Arrangement::Grid, [3.0, 1.0, 3.0], 0.75, 0.5)),
-            ("rack", rule(Arrangement::Stack, [1.0, 2.0, 1.0], 0.04, 0.3)),
+            (
+                "rack",
+                rule(Arrangement::Stack, [1.0, 2.0, 1.0], 0.08, 0.35),
+            ),
             (
                 "device",
                 Rule {
@@ -233,7 +239,7 @@ impl Default for Style {
                 "network",
                 Rule {
                     shape: Shape::Cloud,
-                    ..rule(Arrangement::Row, [1.8, 1.1, 0.7], 0.5, 0.4)
+                    ..rule(Arrangement::Row, [1.8, 1.1, 0.7], 0.65, 0.5)
                 },
             ),
             (
@@ -250,7 +256,7 @@ impl Default for Style {
         ];
         Self {
             rules: RuleSet {
-                root: rule(Arrangement::Row, [0.0; 3], 2.0, 2.0),
+                root: rule(Arrangement::Row, [0.0; 3], 1.5, 1.1),
                 default: rule(Arrangement::Row, [1.0, 1.0, 1.0], 0.5, 0.5),
                 kinds: kinds
                     .into_iter()

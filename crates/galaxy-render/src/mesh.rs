@@ -179,6 +179,10 @@ pub enum Mesh {
     HeadNegZ,
     /// The block of bricks through the whole box on a mortar core.
     BrickBlock,
+    /// The flat cloud floor mat in the x-z plane.
+    CloudPlate,
+    /// The perimeter rim of the flat cloud floor mat.
+    CloudPlateEdges,
     /// The mesh at this index after the built-in meshes: for each defined shape of the library in
     /// turn, the mesh with its symbol, the mesh without its symbol and its edges.
     Defined(usize),
@@ -186,7 +190,7 @@ pub enum Mesh {
 
 impl Mesh {
     /// The built-in meshes in the order of their index.
-    pub const ALL: [Mesh; 38] = [
+    pub const ALL: [Mesh; 40] = [
         Mesh::Cube,
         Mesh::CubeEdges,
         Mesh::Cylinder,
@@ -225,6 +229,8 @@ impl Mesh {
         Mesh::HeadPosZ,
         Mesh::HeadNegZ,
         Mesh::BrickBlock,
+        Mesh::CloudPlate,
+        Mesh::CloudPlateEdges,
     ];
 
     pub fn index(self) -> usize {
@@ -267,6 +273,8 @@ impl Mesh {
             Mesh::HeadPosZ => 35,
             Mesh::HeadNegZ => 36,
             Mesh::BrickBlock => 37,
+            Mesh::CloudPlate => 38,
+            Mesh::CloudPlateEdges => 39,
             Mesh::Defined(index) => Self::ALL.len() + index,
         }
     }
@@ -296,6 +304,7 @@ impl Mesh {
                     | Mesh::TowerEdges
                     | Mesh::NotebookEdges
                     | Mesh::ChamferedEdges
+                    | Mesh::CloudPlateEdges
             ),
         }
     }
@@ -354,6 +363,7 @@ pub fn forms(shape: Shape, library: &Library) -> Forms {
             Shape::LayerThreeSwitch => Some(CROSS_STROKE),
             Shape::AccessPoint => Some(RADIO_STROKE),
             Shape::LoadBalancer => Some(BALANCER_STROKE),
+            Shape::Server => Some(BAY_HEIGHT * 2.4),
             _ => None,
         },
     };
@@ -978,7 +988,7 @@ const RADIO_STROKE: f32 = 0.11;
 /// Stroke of the front symbol of the load balancer on y in the unit box of the reference size.
 const BALANCER_STROKE: f32 = 2.0 * BALANCER_FRONT_STROKES[0] * BALANCER_FRONT;
 /// Height of the symbol layer on the top face, as a part of the height of the unit box.
-const RELIEF: f32 = 0.12;
+const RELIEF: f32 = 0.05;
 /// Top of the body below the symbol layer.
 const TOP: f32 = 0.5 - RELIEF;
 /// Depth of the symbol layer on the front face, as a part of the depth of the unit box. The body
@@ -1129,13 +1139,13 @@ fn course_height() -> f32 {
 }
 
 /// Height of a line of a drive bay of the server.
-const BAY_HEIGHT: f32 = 0.032;
+const BAY_HEIGHT: f32 = 0.055;
 /// Middle of each line of a drive bay of the server on y.
-const BAYS: [f32; 5] = [0.38, 0.3, 0.22, 0.14, 0.06];
+const BAYS: [f32; 5] = [0.32, 0.16, 0.0, -0.16, -0.32];
 /// Half the width of each line of a drive bay of the server.
-const BAY_HALF: f32 = 0.34;
+const BAY_HALF: f32 = 0.36;
 /// Box of the button of the server.
-const BUTTON: [[f32; 3]; 2] = [[-0.07, -0.34, 0.5 - FRONT], [0.07, -0.29, 0.5]];
+const BUTTON: [[f32; 3]; 2] = [[0.26, -0.42, 0.5 - FRONT], [0.38, -0.36, 0.5]];
 
 /// Top of the base of the laptop.
 const BASE_TOP: f32 = -0.4;
@@ -1296,6 +1306,15 @@ pub fn build(mesh: Mesh) -> Vec<Vertex> {
             }
         }
         Mesh::BrickBlock => bricks(&mut out, 0.5, 0.5, BLOCK_COURSES),
+        Mesh::CloudPlate => {
+            let outline = cloud_mat();
+            top_prism(&mut out, &outline, [-0.5, 0.5], Material::Body);
+        }
+        Mesh::CloudPlateEdges => {
+            let outline = cloud_mat();
+            ring_bars(&mut out, &outline, 0.5);
+            ring_bars(&mut out, &outline, -0.5);
+        }
         Mesh::LayerThreeSwitch => {
             slab(&mut out);
             let top = out.len();
@@ -1930,10 +1949,49 @@ fn rims(out: &mut Vec<Vertex>, top: f32, depth: f32) {
     }
 }
 
+/// Horizontal cloud floor mat outline on x and z in the unit box, counter-clockwise when viewed
+/// from above (+y). Encloses the interior children with gentle scalloped cloud lobes.
+fn cloud_mat() -> Vec<[f32; 2]> {
+    let lobes: [[f32; 4]; 8] = [
+        // [cx, cz, rx, rz]
+        [-0.31, -0.18, 0.19, 0.26],
+        [0.0, -0.20, 0.24, 0.30],
+        [0.31, -0.18, 0.19, 0.26],
+        [0.34, 0.04, 0.16, 0.28],
+        [0.29, 0.20, 0.20, 0.26],
+        [0.0, 0.21, 0.24, 0.28],
+        [-0.29, 0.20, 0.20, 0.26],
+        [-0.34, 0.04, 0.16, 0.28],
+    ];
+    let inside = |x: f32, z: f32| {
+        ((-0.34..=0.34).contains(&x) && (-0.28..=0.28).contains(&z))
+            || lobes.iter().any(|[cx, cz, rx, rz]| {
+                let dx = (x - cx) / rx;
+                let dz = (z - cz) / rz;
+                dx * dx + dz * dz <= 1.0
+            })
+    };
+    let steps = 1200;
+    (0..CLOUD_POINTS)
+        .map(|ray| {
+            let angle = ray as f32 * std::f32::consts::TAU / CLOUD_POINTS as f32;
+            let dir = [angle.cos(), angle.sin()];
+            let far = (0..=steps)
+                .map(|step| step as f32 * 0.72 / steps as f32)
+                .filter(|&d| inside(dir[0] * d, dir[1] * d))
+                .fold(0.0_f32, f32::max);
+            [
+                (dir[0] * far).clamp(-0.5, 0.5),
+                (dir[1] * far).clamp(-0.5, 0.5),
+            ]
+        })
+        .collect()
+}
+
 /// Appends the 4 arrows of the router on the top of the puck: the arrows to +x and -x point
 /// outward and the arrows to +z and -z point inward.
 fn router_arrows(out: &mut Vec<Vertex>) {
-    let (near, far) = (0.1, 0.42);
+    let (near, far) = (0.09, 0.39);
     for quarter in 0..4 {
         let angle = quarter as f32 * std::f32::consts::FRAC_PI_2;
         let direction = [angle.cos(), angle.sin()];
@@ -1943,7 +2001,7 @@ fn router_arrows(out: &mut Vec<Vertex>) {
         } else {
             (at(far), at(near))
         };
-        for polygon in arrow(from, to, 0.035, 0.09, ROUTER_HEAD) {
+        for polygon in arrow(from, to, 0.028, 0.078, ROUTER_HEAD) {
             top_prism(out, &polygon, [TOP, 0.5], Material::Symbol);
         }
     }
@@ -1952,13 +2010,13 @@ fn router_arrows(out: &mut Vec<Vertex>) {
 /// Appends the 4 arrows of the switch on the top of the slab: parallel to x, alternating right
 /// and left from -z to +z, each shifted to the side of its head.
 fn switch_arrows(out: &mut Vec<Vertex>) {
-    for (row, z) in [-0.33_f32, -0.11, 0.11, 0.33].into_iter().enumerate() {
+    for (row, z) in [-0.30_f32, -0.10, 0.10, 0.30].into_iter().enumerate() {
         let (from, to) = if row % 2 == 0 {
-            ([-0.30, z], [0.36, z])
+            ([-0.28, z], [0.34, z])
         } else {
-            ([0.30, z], [-0.36, z])
+            ([0.28, z], [-0.34, z])
         };
-        for polygon in arrow(from, to, 0.03, 0.085, SWITCH_HEAD) {
+        for polygon in arrow(from, to, 0.024, 0.072, SWITCH_HEAD) {
             top_prism(out, &polygon, [TOP, 0.5], Material::Symbol);
         }
     }

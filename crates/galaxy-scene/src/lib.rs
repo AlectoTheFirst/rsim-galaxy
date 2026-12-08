@@ -27,6 +27,6 @@ pub use scene::{Binding, Object, Operation, Refusal, Scene};
 pub use session::Session;
 pub use style::{Light, Lines, Look, LookChange, Projection, Scale, Scheme, Space, Style, Widths};
 pub use world::{
-    Arrangement, Broken, Flow, FlowLine, Laned, Magnitude, Node, Outcome, OutcomeKind, PLATE,
+    Arrangement, Broken, Flow, FlowLine, LANE, Laned, Magnitude, Node, Outcome, OutcomeKind, PLATE,
     Placed, RACK_FORM, RelationRefusal, Relations, Rule, RuleSet, Shape, Unit, Vec3, World,
 };

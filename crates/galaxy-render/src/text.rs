@@ -462,15 +462,25 @@ pub fn run_quads(
     let left = run.left.round();
     let baseline = run.baseline.round();
     let (halo, width) = match run.halo {
-        Some((rgb, width)) => ([rgb[0], rgb[1], rgb[2], 255], width),
-        None => ([0; 4], 0.0),
+        Some((rgb, width)) if width > 0.0 => ([rgb[0], rgb[1], rgb[2], 255], width),
+        _ => ([0; 4], 0.0),
     };
+    let mut placed: Vec<(f32, f32, Cell)> = Vec::with_capacity(pens.len());
     for (id, pen) in pens {
         let Some(cell) = atlas.place(fonts, run.face, id)? else {
             continue;
         };
         let x = (left + pen * run.em).round() + cell.offset[0] as f32 * texel;
         let y = baseline + cell.offset[1] as f32 * texel;
+        placed.push((x, y, cell));
+    }
+    let push_quad = |out: &mut Vec<Quad>,
+                     x: f32,
+                     y: f32,
+                     cell: Cell,
+                     colour: [u8; 4],
+                     halo: [u8; 4],
+                     width: f32| {
         out.push(Quad {
             rect: [
                 x,
@@ -484,10 +494,39 @@ pub fn run_quads(
                 cell.size[0] as f32,
                 cell.size[1] as f32,
             ],
-            colour: [run.colour[0], run.colour[1], run.colour[2], 255],
+            colour,
             halo,
             size: [width, texel],
         });
+    };
+    if halo[3] > 0 {
+        // Draw all halos before ink so adjacent proportional glyphs never clip each other.
+        for &(x, y, cell) in &placed {
+            push_quad(out, x, y, cell, [0; 4], halo, width);
+        }
+        for &(x, y, cell) in &placed {
+            push_quad(
+                out,
+                x,
+                y,
+                cell,
+                [run.colour[0], run.colour[1], run.colour[2], 255],
+                [0; 4],
+                0.0,
+            );
+        }
+    } else {
+        for &(x, y, cell) in &placed {
+            push_quad(
+                out,
+                x,
+                y,
+                cell,
+                [run.colour[0], run.colour[1], run.colour[2], 255],
+                [0; 4],
+                0.0,
+            );
+        }
     }
     Ok(())
 }

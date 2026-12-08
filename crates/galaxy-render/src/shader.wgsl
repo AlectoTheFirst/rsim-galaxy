@@ -218,10 +218,9 @@ fn place(corner: Corner, instance: Instance, world: vec3<f32>, fitted: Fitted) -
     return out;
 }
 
-// The lit colour: the light of the sky from above and of the ground from below, the sun on the
-// face, a darker band along the edges of the face of a part with a bevel, a darker band near the
-// floor, and the highlight of the sun. The band of a round part runs along the top and bottom
-// rims: on a side face by the distance on y, on a cap by the distance from the rim.
+// Studio 3-value architectural lighting: cool sky and warm ground hemisphere ambient, warm key
+// light from the sun, micro-bevel seam shading with subtle top-rim lift, contact AO near the
+// floor, and restrained satin specular highlight.
 @fragment
 fn fragment_main(fragment: Fragment) -> @location(0) vec4<f32> {
     let base = fragment.colour.rgb;
@@ -231,11 +230,17 @@ fn fragment_main(fragment: Fragment) -> @location(0) vec4<f32> {
     let normal = normalize(fragment.normal);
     let sun = frame.sun.xyz;
     let ambient = frame.sun.w;
-    let sky = mix(ambient * 0.8, ambient * 1.1, normal.y * 0.5 + 0.5);
-    let direct = max(dot(normal, sun), 0.0) * (1.0 - ambient) * 0.9;
+    let hemi = normal.y * 0.5 + 0.5;
+    let sky_tint = vec3<f32>(0.96, 0.99, 1.04);
+    let ground_tint = vec3<f32>(0.96, 0.94, 0.92);
+    let sky = mix(ground_tint * ambient * 0.68, sky_tint * ambient * 1.12, hemi);
+    let sun_tint = vec3<f32>(1.03, 1.01, 0.97);
+    let ndl = max(dot(normal, sun), 0.0);
+    let direct = sun_tint * ndl * (1.0 - ambient) * 0.92;
 
     let size = fragment.size;
     var bevel = 1.0;
+    var rim = 0.0;
     if fragment.bevel != 0u {
         var edge: f32;
         if fragment.bevel == 2u {
@@ -249,21 +254,25 @@ fn fragment_main(fragment: Fragment) -> @location(0) vec4<f32> {
             let away = (vec3<f32>(1.0) - abs(fragment.local)) * size * 0.5 + face * 1e3;
             edge = min(away.x, min(away.y, away.z));
         }
-        let band = min(0.06, 0.12 * min(size.x, min(size.y, size.z)));
-        bevel = mix(0.86, 1.0, smoothstep(0.0, band, edge));
+        let band = min(0.055, 0.14 * min(size.x, min(size.y, size.z)));
+        let t = smoothstep(0.0, band, edge);
+        bevel = mix(0.84, 1.0, t);
+        if normal.y > 0.5 {
+            rim = (1.0 - t) * 0.035;
+        }
     }
 
     var contact = 1.0;
     if frame.eye.w > 0.5 {
-        contact = mix(0.85, 1.0, smoothstep(0.0, 0.15, fragment.world.y - fragment.floor));
+        contact = mix(0.78, 1.0, smoothstep(0.0, 0.16, fragment.world.y - fragment.floor));
     }
 
     let view = normalize(frame.eye.xyz - fragment.world);
     let half = normalize(sun + view);
-    let highlight = pow(max(dot(normal, half), 0.0), 48.0) * 0.06;
+    let highlight = pow(max(dot(normal, half), 0.0), 36.0) * 0.075;
 
     let light = (sky + direct) * bevel * contact;
-    return vec4<f32>(base * light + vec3<f32>(highlight), 1.0);
+    return vec4<f32>(base * light + vec3<f32>(highlight + rim), 1.0);
 }
 
 // The glow of a line segment: the alpha falls from the axis of the segment to its surface. On a
@@ -312,13 +321,17 @@ fn dash_main(fragment: Fragment) -> @location(0) vec4<f32> {
     return vec4<f32>(fragment.colour.rgb, 1.0);
 }
 
-// The soft shadow on the floor: the alpha falls from the opacity in `colour.a` in the middle of
-// the box to 0 at its sides on x and z.
+// Soft rounded-rect penumbra shadow on the floor with Gaussian-like falloff.
 @fragment
 fn shadow_main(fragment: Fragment) -> @location(0) vec4<f32> {
-    let away = abs(fragment.local.xz);
-    let fall = (1.0 - smoothstep(0.35, 1.0, away.x)) * (1.0 - smoothstep(0.35, 1.0, away.y));
-    return vec4<f32>(fragment.colour.rgb, fall * fragment.colour.a);
+    let q = max(abs(fragment.local.xz) - vec2<f32>(0.42), vec2<f32>(0.0));
+    let d = length(q) / 0.58;
+    let fall = clamp(1.0 - d * d, 0.0, 1.0);
+    let alpha = fall * fall * fragment.colour.a;
+    if alpha <= 0.001 {
+        discard;
+    }
+    return vec4<f32>(fragment.colour.rgb, alpha);
 }
 
 struct Placed {

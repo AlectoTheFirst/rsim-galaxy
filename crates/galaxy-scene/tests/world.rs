@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use galaxy_scene::{
-    Arrangement, Broken, Flow, Library, Magnitude, Node, ObjectId, PLATE, RACK_FORM,
+    Arrangement, Broken, Flow, LANE, Library, Magnitude, Node, ObjectId, PLATE, RACK_FORM,
     RelationRefusal, Relations, Rule, RuleSet, Shape, Style, Unit, World,
 };
 
@@ -349,7 +349,7 @@ fn points(world: &World, name: &str) -> Vec<[f64; 3]> {
 }
 
 #[test]
-fn flow_between_2_siblings_goes_through_the_doors_and_the_corridor_of_the_parent() {
+fn flow_between_2_children_of_a_row_goes_along_x_between_their_centres() {
     let relations = relations(&[
         ("group", "group", None),
         ("a", "endpoint", Some("group")),
@@ -360,10 +360,9 @@ fn flow_between_2_siblings_goes_through_the_doors_and_the_corridor_of_the_parent
         points(&world, "a-b"),
         vec![
             [-0.75, 0.56, 0.0],
-            [-0.75, 1.06, 0.0],
-            [-0.75, 1.31, 0.0],
-            [0.75, 1.31, 0.0],
-            [0.75, 1.06, 0.0],
+            [-0.25, 0.56, 0.0],
+            [0.0, 0.56, 0.0],
+            [0.25, 0.56, 0.0],
             [0.75, 0.56, 0.0],
         ]
     );
@@ -473,7 +472,7 @@ fn world_text_has_one_line_for_each_flow_after_the_nodes() {
     let world = World::expand(&with_flow(relations, "a-b", &["a", "b"]), &rules());
     assert!(world.describe().ends_with(
         "group group at=0,0.78,0 size=3.5,1.56,2\n\
-         a-b flow path=a,b points=-0.75,0.56,0;-0.75,1.06,0;-0.75,1.31,0;0.75,1.31,0;0.75,1.06,0;0.75,0.56,0\n"
+         a-b flow path=a,b points=-0.75,0.56,0;-0.25,0.56,0;0,0.56,0;0.25,0.56,0;0.75,0.56,0\n"
     ));
 }
 
@@ -783,13 +782,13 @@ fn flow_leaves_a_router_through_its_side_toward_the_next_node() {
     let relations = relations(&[("client", "endpoint", None), ("r1", "router", None)]);
     let world = World::expand(&with_flow(relations, "f", &["r1", "client"]), &rules);
     let [x, y, z] = centre(&world, "r1");
-    let [width, height, _] = size(&world, "r1");
+    let [width, _, _] = size(&world, "r1");
     assert!(centre(&world, "client")[0] < x);
     let door = x - width / 2.0 - rules.root.gap / 4.0;
-    assert_eq!(
-        points(&world, "f")[..3],
-        [[x, y, z], [door, y, z], [door, y + height / 2.0, z]]
-    );
+    let line = points(&world, "f");
+    assert_eq!(line[..2], [[x, y, z], [door, y, z]]);
+    assert!(line[2][0] < door);
+    assert_eq!(line[2][1..], [y, z]);
     assert_eq!(world.broken(), Vec::new());
 }
 
@@ -978,7 +977,20 @@ fn each_segment_keeps_the_lane_gap_of_its_own_bundle() {
     }
     let one = world.flows().iter().find(|flow| flow.id == id("one"));
     let gaps = &one.unwrap().gaps;
-    assert!(gaps[0] > gaps.iter().copied().fold(f64::MAX, f64::min));
+    assert_eq!(gaps[0], LANE);
+
+    let mut rules = rules();
+    rules.root = rule(Arrangement::Grid, [0.0; 3]);
+    let mut relations = relations(&[("a", "endpoint", None), ("b", "endpoint", None)]);
+    for number in 0..6 {
+        relations = with_flow(relations, &format!("flow-{number}"), &["a", "b"]);
+    }
+    let world = World::expand(&relations, &rules);
+    assert_eq!(world.broken(), Vec::new());
+    let gaps = &world.flows()[0].gaps;
+    let least = gaps.iter().copied().fold(f64::MAX, f64::min);
+    assert_eq!(gaps[0], LANE);
+    assert!(least < LANE, "{gaps:?}");
 }
 
 #[test]

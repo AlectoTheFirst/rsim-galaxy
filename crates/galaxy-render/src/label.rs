@@ -6,14 +6,18 @@ use std::ops::RangeInclusive;
 
 use galaxy_scene::ObjectId;
 
-/// Pixels of the em of a label at the scale factor 1.
-pub const EM: f32 = 11.0;
-/// Height in pixels of the line of a label at the scale factor 1.
+/// Pixels of the em of a device label at the scale factor 1.
+pub const EM: f32 = 11.5;
+/// Pixels of the em of a top-level container label at the scale factor 1.
+pub const TITLE_EM: f32 = 13.5;
+/// Height in pixels of the line of a device label at the scale factor 1.
 pub const LINE: f32 = 16.0;
+/// Height in pixels of the line of a top-level container label at the scale factor 1.
+pub const TITLE_LINE: f32 = 19.0;
 /// Width in pixels of the halo of a label at the scale factor 1.
-pub const HALO: f32 = 2.0;
+pub const HALO: f32 = 2.2;
 /// Distance in pixels of a label from its anchor at the scale factor 1.
-pub const OFFSET: f32 = 4.0;
+pub const OFFSET: f32 = 5.0;
 /// Size on the screen in pixels from which a node with no child and a closed node have a label,
 /// at the scale factor 1.
 pub const SHOW: f32 = 48.0;

@@ -17,7 +17,7 @@ use text::{Atlas, Face, Fonts, Quad, Run, TEXT_SIZE, Text};
 
 use bytemuck::{Pod, Zeroable};
 use galaxy_scene::{
-    Arrangement, Colours, DefinedShape, FlowLine, Library, Light, Lines, Look, ObjectId,
+    Arrangement, Colours, DefinedShape, FlowLine, LANE, Library, Light, Lines, Look, ObjectId,
     OutcomeKind, PLATE, Placed, Projection, Scale as WidthScale, Scheme, Shape, Space, Widths,
     World,
 };
@@ -49,46 +49,46 @@ const OPEN: f32 = 160.0;
 /// Distance on y within which a node on top of another node covers its top face.
 const COVER: f64 = 1e-6;
 /// Thickness of an edge.
-const EDGE: f64 = 0.025;
+const EDGE: f64 = 0.016;
 /// Smallest and largest thickness of an edge in pixels.
-const EDGE_PIXELS: [f64; 2] = [1.0, 1.5];
+const EDGE_PIXELS: [f64; 2] = [0.85, 1.15];
 /// Thickness of an edge of the selected node.
-const SELECTED_EDGE: f64 = 0.06;
+const SELECTED_EDGE: f64 = 0.05;
 /// Smallest and largest thickness of an edge of the selected node in pixels.
-const SELECTED_PIXELS: [f64; 2] = [2.5, 3.0];
+const SELECTED_PIXELS: [f64; 2] = [2.2, 2.8];
 /// Thickness of a flow line of 1 flow.
-const LINE: f64 = 0.07;
+const LINE: f64 = 0.044;
 /// Smallest thickness of a flow line in pixels.
 const LINE_PIXELS: f64 = 2.0;
 /// Width in pixels of the casing in the ground colour on each side of a flow line, an
 /// arrowhead, a start dot and a stop mark.
-const CASING_PIXELS: f64 = 2.0;
+const CASING_PIXELS: f64 = 1.5;
 /// Width in pixels of the casing in the selection colour on each side of the line of a selected
 /// flow. The marks of a selected flow have no casing.
-const HALO_PIXELS: f64 = 3.5;
+const HALO_PIXELS: f64 = 3.2;
 /// Length below which a segment of a line between 2 segments on other axes is a lane change:
 /// twice the largest distance between 2 adjacent lanes. A lane change has no casing in the
 /// ground colour.
-const JOG: f64 = 0.9;
+const JOG: f64 = 2.0 * LANE;
 /// Distance of a casing behind its mark, as a multiple of the width of the casing.
 const CASING_DEPTH: f64 = 2.5;
 /// Lane spacing in pixels below which the flows with the same drawn path are 1 trunk.
 const TRUNK_PIXELS: f64 = 2.0;
 /// Largest thickness of a line, as a part of the smallest lane spacing of the line.
-const LANE_LINE: f64 = 0.4;
-/// Largest lane spacing of a line.
-const LANE: f64 = 0.45;
+const LANE_LINE: f64 = 0.42;
 /// Width factor of a line with no magnitude: `LINE` at the lane spacing `LANE`.
 const LEAST: f64 = LINE / (LANE_LINE * LANE);
+/// Height of a horizontal flow ribbon as a part of its width.
+const RIBBON_HEIGHT: f64 = 0.65;
 /// Side of a packet as a multiple of the thickness of its line.
-const PACKET: f64 = 1.6;
+const PACKET: f64 = 1.4;
 /// Distance in pixels along a line of a packet at time 0 after an arrowhead of the row every
 /// `HEAD_SPACING` pixels.
 const PACKET_OFFSET: f64 = 80.0;
 /// Distance in pixels that a packet moves along its line in 1 second of virtual time.
 const PACKET_SPEED: f64 = 40.0;
 /// Length in pixels of a dash and of a gap of the line of a reply.
-const DASH: [f64; 2] = [8.0, 6.0];
+const DASH: [f64; 2] = [10.0, 6.0];
 /// Width in pixels that the casing of a branch of the group of the selected flow adds to
 /// `CASING_PIXELS` on each side.
 const BRANCH_PIXELS: f64 = 2.0;
@@ -103,7 +103,7 @@ const FLOW_MATERIALS: [&str; 6] = [
     "flow-reply",
 ];
 /// Length, width and thickness of an arrowhead as multiples of the thickness of its line.
-const HEAD: [f64; 3] = [4.0, 3.6, 1.4];
+const HEAD: [f64; 3] = [3.6, 2.5, 1.0];
 /// Largest width of an arrowhead as a part of the lane spacing.
 const HEAD_LANE: f64 = 0.8;
 /// Distance in pixels along a line between 2 arrowheads.
@@ -129,9 +129,9 @@ const CROSSINGS: usize = 256;
 /// Diameter of the start dot of a line as a multiple of the thickness of the line, at most
 /// `HEAD_LANE` of the lane spacing of its first segment, and at least the thickness of the line
 /// with `CASING_PIXELS` on each side.
-const DOT: f64 = 3.2;
+const DOT: f64 = 2.4;
 /// Height of the start dot of a line as a multiple of the thickness of the line.
-const DOT_HEIGHT: f64 = 1.3;
+const DOT_HEIGHT: f64 = 0.85;
 /// Distance of the tip of the last arrowhead from the surface of the last node, as a multiple of
 /// the thickness of the line, shorter on a shorter last segment outside the node.
 const HEAD_GAP: f64 = 0.8;
@@ -141,29 +141,31 @@ const HEAD_GAP: f64 = 0.8;
 const STOP_GAP: f64 = 1.8;
 /// Size of the stop mark along the line, upright and across the line, as multiples of the
 /// thickness of the line. The mark of a line along y has the size across the line on x and z.
-const STOP: [f64; 3] = [1.6, 2.6, 6.0];
+const STOP: [f64; 3] = [1.5, 2.0, 4.8];
 /// Largest width of the stop mark across the line as a part of the lane spacing.
 const STOP_LANE: f64 = 1.1;
 /// Part of the height and the width of the frame that the world fills from the home camera.
-const FILL: f32 = 0.94;
+const FILL: f32 = 0.87;
 /// Thickness of the glow of a line, as a multiple of the line.
 const GLOW: f64 = 5.0;
 /// Size of the compass in pixels.
-const COMPASS: u32 = 56;
+const COMPASS: u32 = 44;
 /// Distance of the compass from the bottom left corner in pixels.
 const COMPASS_INSET: u32 = 16;
 
 /// Direction to the sun.
-const SUN: [f32; 3] = [-0.5, 1.0, 0.7];
+const SUN: [f32; 3] = [-0.55, 1.0, 0.65];
 /// Light of a face that the sun does not reach.
-const AMBIENT: f32 = 0.5;
+const AMBIENT: f32 = 0.46;
 
-/// Size of the floor shadow of a node, as a factor of its width and depth.
-const SHADOW: f64 = 1.15;
+/// Size of the contact shadow and of the directional cast shadow of a node, as factors of its
+/// width and depth.
+const SHADOW_AO: f64 = 1.08;
+const SHADOW: f64 = 1.2;
 /// The floor of an instance with no contact band.
 const NO_FLOOR: f32 = -1e30;
 /// Height of the bottom and of the top of a floor shadow above the floor in pixels at the node.
-const SHADOW_LIFT: [f64; 2] = [1.0, 2.0];
+const SHADOW_LIFT: [f64; 2] = [0.6, 1.4];
 
 /// Height in pixels of a line of the panel.
 const LINE_HEIGHT: f32 = 22.0;
@@ -182,12 +184,18 @@ const PANEL_HALO: f32 = 1.0;
 struct Palette {
     ground: [u8; 3],
     surface: [u8; 3],
+    surface_compute: [u8; 3],
+    surface_endpoint: [u8; 3],
     shell: [u8; 3],
     /// The edges of an open node.
     shell_edge: [u8; 3],
+    /// The floor mat and outline of an open cloud node.
+    cloud_plate: [u8; 3],
+    cloud_edge: [u8; 3],
     edge: [u8; 3],
     grid: [u8; 3],
     text: [u8; 3],
+    text_muted: [u8; 3],
     /// The colours of the lines of the flows with the outcome deliver, exit or none, in turn.
     flow: [[u8; 3]; 2],
     drop: [u8; 3],
@@ -208,50 +216,60 @@ struct Palette {
 fn palette(scheme: Scheme) -> Palette {
     match scheme {
         Scheme::Light => Palette {
-            ground: [0xF4, 0xF5, 0xF8],
-            surface: [0xE9, 0xED, 0xF2],
-            shell: [0xF8, 0xF9, 0xFB],
-            shell_edge: [0xC9, 0xCF, 0xD8],
-            edge: [0x66, 0x72, 0x85],
-            grid: [0xE8, 0xEB, 0xF0],
-            text: [0x15, 0x19, 0x1F],
-            flow: [[0x00, 0x6C, 0x78], [0x1F, 0x8A, 0x5C]],
-            drop: [0xC8, 0x26, 0x1E],
-            looped: [0xC2, 0x7C, 0x0E],
-            unknown: [0x1A, 0x8F, 0xD8],
-            reply: [0x7B, 0x4F, 0xC9],
-            selection: [0x2A, 0x52, 0xD6],
-            symbol: [0x2E, 0x3B, 0x4E],
-            brick: [0xB5, 0x4A, 0x36],
-            brick_edge: [0x6E, 0x2A, 0x1E],
-            mortar: [0xD9, 0xD3, 0xC9],
-            flame: [0xE8, 0x60, 0x2C],
-            flame_core: [0xFF, 0xC9, 0x3C],
-            shadow: [0x00, 0x00, 0x00],
-            shadow_opacity: 0.18,
+            ground: [0xEB, 0xF0, 0xF6],
+            surface: [0xDA, 0xE2, 0xEE],
+            surface_compute: [0xC5, 0xD0, 0xE0],
+            surface_endpoint: [0xE6, 0xEC, 0xF4],
+            shell: [0xFF, 0xFF, 0xFF],
+            shell_edge: [0xBD, 0xC9, 0xDA],
+            cloud_plate: [0xEC, 0xF4, 0xFC],
+            cloud_edge: [0x94, 0xB4, 0xD6],
+            edge: [0x76, 0x86, 0x9C],
+            grid: [0xDF, 0xE6, 0xF0],
+            text: [0x0F, 0x17, 0x2A],
+            text_muted: [0x33, 0x41, 0x55],
+            flow: [[0x0E, 0x74, 0x90], [0x15, 0x80, 0x3D]],
+            drop: [0xDC, 0x26, 0x26],
+            looped: [0xD9, 0x77, 0x06],
+            unknown: [0x25, 0x63, 0xEB],
+            reply: [0x7C, 0x3A, 0xED],
+            selection: [0x25, 0x63, 0xEB],
+            symbol: [0x1E, 0x29, 0x3B],
+            brick: [0xB8, 0x45, 0x33],
+            brick_edge: [0x6E, 0x26, 0x1B],
+            mortar: [0xE6, 0xDF, 0xD4],
+            flame: [0xEA, 0x58, 0x0C],
+            flame_core: [0xFA, 0xCC, 0x15],
+            shadow: [0x0F, 0x17, 0x2A],
+            shadow_opacity: 0.20,
         },
         Scheme::Dark => Palette {
-            ground: [0x0F, 0x13, 0x18],
-            surface: [0x3A, 0x45, 0x55],
-            shell: [0x1D, 0x24, 0x2D],
-            shell_edge: [0x32, 0x3B, 0x47],
-            edge: [0x86, 0x93, 0xA5],
-            grid: [0x17, 0x1C, 0x23],
-            text: [0xE8, 0xEC, 0xF0],
-            flow: [[0x5F, 0xD0, 0xD8], [0x86, 0xDE, 0xA4]],
-            drop: [0xFF, 0x5C, 0x50],
-            looped: [0xF5, 0xB0, 0x3C],
-            unknown: [0x5C, 0xC4, 0xFF],
-            reply: [0xB3, 0x94, 0xF2],
-            selection: [0x8F, 0xB4, 0xFF],
-            symbol: [0xC8, 0xD2, 0xDE],
-            brick: [0xA8, 0x46, 0x36],
-            brick_edge: [0x6E, 0x2A, 0x1E],
-            mortar: [0xD9, 0xD3, 0xC9],
-            flame: [0xE8, 0x60, 0x2C],
-            flame_core: [0xFF, 0xC9, 0x3C],
-            shadow: [0x00, 0x00, 0x00],
-            shadow_opacity: 0.5,
+            ground: [0x0B, 0x10, 0x18],
+            surface: [0x36, 0x45, 0x59],
+            surface_compute: [0x2B, 0x37, 0x4A],
+            surface_endpoint: [0x43, 0x53, 0x6B],
+            shell: [0x15, 0x1D, 0x2B],
+            shell_edge: [0x2D, 0x3C, 0x54],
+            cloud_plate: [0x13, 0x20, 0x32],
+            cloud_edge: [0x33, 0x50, 0x74],
+            edge: [0x62, 0x74, 0x8E],
+            grid: [0x14, 0x1C, 0x2B],
+            text: [0xF1, 0xF5, 0xF9],
+            text_muted: [0xCB, 0xD5, 0xE1],
+            flow: [[0x2D, 0xD4, 0xBF], [0x4A, 0xDE, 0x80]],
+            drop: [0xF8, 0x71, 0x71],
+            looped: [0xFB, 0xBF, 0x24],
+            unknown: [0x60, 0xA5, 0xFA],
+            reply: [0xA7, 0x8B, 0xFA],
+            selection: [0x60, 0xA5, 0xFA],
+            symbol: [0xE2, 0xE8, 0xF0],
+            brick: [0xB5, 0x49, 0x38],
+            brick_edge: [0x6B, 0x25, 0x1B],
+            mortar: [0xD8, 0xD1, 0xC6],
+            flame: [0xF9, 0x73, 0x16],
+            flame_core: [0xFD, 0xE0, 0x47],
+            shadow: [0x02, 0x06, 0x0E],
+            shadow_opacity: 0.55,
         },
     }
 }
@@ -293,10 +311,10 @@ impl Camera {
         if corners.is_empty() {
             corners = vec![Vec3::splat(-1.0), Vec3::splat(1.0)];
         }
-        let fov_y_degrees = 40.0_f32;
+        let fov_y_degrees = 26.0_f32;
         let direction = match look.projection {
-            Projection::Perspective => Vec3::new(0.38, 1.4, 1.4),
-            Projection::Isometric => Vec3::new(1.0, 1.0, 1.0),
+            Projection::Perspective => Vec3::new(0.28, 0.96, 1.42),
+            Projection::Isometric => Vec3::new(0.45, 0.92, 1.15),
         }
         .normalize();
         let right = direction.cross(Vec3::Y).normalize() * -1.0;
@@ -1306,28 +1324,20 @@ impl Renderer {
     }
 }
 
-/// A label of a frame before its placement: its node, its size on the screen, its text, the left
-/// end of its pen and its baseline in whole pixels, and its rectangle with its halo.
+/// A label of a frame before its placement: its node, its size on the screen, its text, its
+/// typographic face, em size, muted flag, and ordered candidate `(pen, rect)` slots.
 struct LabelPlace<'a> {
     index: usize,
     size: f32,
     text: &'a str,
-    pen: [f32; 2],
-    rect: [f32; 4],
+    face: Face,
+    em: f32,
+    muted: bool,
+    slots: Vec<([f32; 2], [f32; 4])>,
 }
 
 /// The labels of the nodes of `view` in a frame of `size` pixels by their detail states, each
-/// with its rectangle wholly inside the frame.
-///
-/// A node with no child and a closed node have a label from `label::SHOW` pixels on the screen,
-/// and an open node has its label. A child of a stack has its anchor in the middle of the right
-/// edge of its front face, and its label centred on y, `label::OFFSET` pixels right of the
-/// anchor. Each other node with no child and each other closed node has its anchor in the middle
-/// of the bottom edge of its front face, and its label centred on x, `label::OFFSET` pixels below
-/// the anchor. An open node has its anchor at the front left corner of the top of its floor
-/// plate, or of its bottom with no floor plate, and its label starts at the anchor on x,
-/// `label::OFFSET` pixels below it. Each size in pixels is multiplied by the scale factor of the
-/// view.
+/// with ordered candidate placements wholly inside the frame.
 fn label_places<'a>(
     view: &View<'a>,
     [width, height]: [u32; 2],
@@ -1336,13 +1346,9 @@ fn label_places<'a>(
 ) -> Vec<LabelPlace<'a>> {
     let world = view.world;
     let factor = view.factor();
-    let em = label::EM * factor;
-    let line = label::LINE * factor;
     let halo = label::HALO * factor;
     let offset = label::OFFSET * factor;
     let show = label::SHOW * factor;
-    let [ascent, descent] = fonts.extent(Face::Label, em);
-    let rise = ((line - ascent - descent) / 2.0 + ascent).round();
     let matrix = view
         .camera
         .view_projection(view.look, width as f32 / height as f32);
@@ -1370,51 +1376,121 @@ fn label_places<'a>(
         let Some(text) = world.label(index) else {
             continue;
         };
+        let is_open = *state == Shown::Open;
+        let top_level = world.parent(index).is_none();
+        let (face, em, line, muted) = if is_open && top_level {
+            (
+                Face::Title,
+                label::TITLE_EM * factor,
+                label::TITLE_LINE * factor,
+                false,
+            )
+        } else if is_open {
+            (Face::Title, label::EM * factor, label::LINE * factor, true)
+        } else {
+            (Face::Label, label::EM * factor, label::LINE * factor, false)
+        };
+        let [ascent, descent] = fonts.extent(face, em);
+        let rise = ((line - ascent - descent) / 2.0 + ascent).round();
+        let advance = fonts.width(face, text, em);
         let (_, placed, _) = world.node(index);
         let low = [0, 1, 2].map(|axis| placed.centre[axis] - placed.size[axis] / 2.0);
         let high = [0, 1, 2].map(|axis| placed.centre[axis] + placed.size[axis] / 2.0);
         let stacked = world
             .parent(index)
             .is_some_and(|parent| world.rule(parent).arrangement == Arrangement::Stack);
-        let advance = fonts.width(Face::Label, text, em);
-        let pen = if *state == Shown::Open {
-            let plate = if view.look.space == Space::Ground && world.shape(index) != Shape::Cloud {
+
+        let mut raw_pens: Vec<[f32; 2]> = Vec::with_capacity(6);
+        if is_open {
+            let plate = if view.look.space == Space::Ground {
                 PLATE.min(placed.size[1])
             } else {
                 0.0
             };
-            project([low[0], low[1] + plate, high[2]])
-                .map(|[x, y]| [x.round(), (y + offset).round()])
+            let drop = if top_level {
+                offset + 14.0 * factor
+            } else {
+                offset + 3.0 * factor
+            };
+            // Primary: front-left corner of the floor plinth, below the device label baseline.
+            if let Some([x, y]) = project([low[0], low[1] + plate, high[2]]) {
+                raw_pens.push([x.round(), (y + drop).round()]);
+            }
+            // Fallback 1: front-center below the plinth.
+            if let Some([x, y]) = project([placed.centre[0], low[1] + plate, high[2]]) {
+                raw_pens.push([(x - advance / 2.0).round(), (y + drop).round()]);
+            }
+            // Fallback 2: back-left above the plinth.
+            if let Some([x, y]) = project([low[0], low[1] + plate, low[2]]) {
+                raw_pens.push([x.round(), (y - line - offset).round()]);
+            }
         } else if stacked {
-            project([high[0], placed.centre[1], high[2]])
-                .map(|[x, y]| [(x + offset).round(), (y - line / 2.0).round()])
+            let right_x = world.parent(index).map_or(high[0], |parent| {
+                let (_, p, _) = world.node(parent);
+                p.centre[0] + p.size[0] / 2.0
+            });
+            if let Some([x, y]) = project([right_x, placed.centre[1], high[2]]) {
+                let left = (x + offset + 2.0 * factor).round();
+                let base_y = (y - line / 2.0).round();
+                raw_pens.push([left, base_y]);
+                // Tidy vertical nudges along the right edge of the rack so stacked blades never collide.
+                for step in [-0.75_f32, 0.75, -1.5, 1.5] {
+                    raw_pens.push([left, (base_y + step * line).round()]);
+                }
+            }
+            if let Some([x, y]) = project([low[0], placed.centre[1], high[2]]) {
+                raw_pens.push([
+                    (x - advance - offset - 2.0 * factor).round(),
+                    (y - line / 2.0).round(),
+                ]);
+            }
         } else {
-            project([placed.centre[0], low[1], high[2]])
-                .map(|[x, y]| [(x - advance / 2.0).round(), (y + offset).round()])
-        };
-        let Some([left, top]) = pen else {
-            continue;
-        };
-        let rect = [
-            left - halo,
-            top - halo,
-            left + advance + halo,
-            top + line + halo,
-        ];
-        let inside = rect.iter().all(|value| value.is_finite())
-            && rect[0] >= 0.0
-            && rect[1] >= 0.0
-            && rect[2] <= frame[0]
-            && rect[3] <= frame[1];
-        if !inside {
+            // Primary: centered below front-bottom edge.
+            if let Some([x, y]) = project([placed.centre[0], low[1], high[2]]) {
+                raw_pens.push([(x - advance / 2.0).round(), (y + offset).round()]);
+            }
+            // Fallback 1: centered above back-top edge.
+            if let Some([x, y]) = project([placed.centre[0], high[1], low[2]]) {
+                raw_pens.push([(x - advance / 2.0).round(), (y - line - offset).round()]);
+            }
+            // Fallback 2: right of front-right side.
+            if let Some([x, y]) = project([high[0], low[1], placed.centre[2]]) {
+                raw_pens.push([(x + offset).round(), (y - line / 2.0).round()]);
+            }
+            // Fallback 3: left of front-left side.
+            if let Some([x, y]) = project([low[0], low[1], placed.centre[2]]) {
+                raw_pens.push([(x - advance - offset).round(), (y - line / 2.0).round()]);
+            }
+        }
+
+        let mut slots = Vec::new();
+        for [left, top] in raw_pens {
+            let rect = [
+                left - halo,
+                top - halo,
+                left + advance + halo,
+                top + line + halo,
+            ];
+            let inside = rect.iter().all(|value| value.is_finite())
+                && rect[0] >= 0.0
+                && rect[1] >= 0.0
+                && rect[2] <= frame[0]
+                && rect[3] <= frame[1];
+            if inside {
+                slots.push(([left, top + rise], rect));
+            }
+        }
+        if slots.is_empty() {
             continue;
         }
         out.push(LabelPlace {
             index,
             size,
             text,
-            pen: [left, top + rise],
-            rect,
+            face,
+            em,
+            muted,
+            slots,
         });
     }
     out
@@ -1470,11 +1546,17 @@ fn lay_labels(
             });
             continue;
         }
-        if let Some(first) = grid.hit(&place.rect) {
+        let chosen = place
+            .slots
+            .iter()
+            .find(|(_, rect)| grid.hit(rect).is_none())
+            .copied();
+        let Some((pen, rect)) = chosen else {
+            let first = grid.hit(&place.slots[0].1).unwrap_or(0);
             let cause = Cause::Overlap(labels.shown[first].node.clone());
             labels.hidden.push(Hidden { node, cause });
             continue;
-        }
+        };
         let count = place.text.chars().count();
         if glyphs + count > label::GLYPHS {
             labels.hidden.push(Hidden {
@@ -1485,15 +1567,17 @@ fn lay_labels(
         }
         let colour = if selected == Some(&node) {
             colours.selection
+        } else if place.muted {
+            colours.text_muted
         } else {
             colours.text
         };
         let run = Run {
-            face: Face::Label,
+            face: place.face,
             text: place.text.to_owned(),
-            left: place.pen[0],
-            baseline: place.pen[1],
-            em: label::EM * factor,
+            left: pen[0],
+            baseline: pen[1],
+            em: place.em,
             colour,
             halo: Some((colours.ground, label::HALO * factor)),
         };
@@ -1510,11 +1594,8 @@ fn lay_labels(
             continue;
         }
         glyphs += count;
-        grid.insert(place.rect);
-        labels.shown.push(label::Shown {
-            node,
-            rect: place.rect,
-        });
+        grid.insert(rect);
+        labels.shown.push(label::Shown { node, rect });
     }
     Some((labels, quads))
 }
@@ -1879,22 +1960,72 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
         } else {
             mesh::forms(world.shape(index), library)
         };
+        let custom_body = library.materials.first().and_then(|body| body.colours);
         match state {
             Shown::Open => {
-                if look.space == Space::Ground && world.shape(index) != Shape::Cloud {
-                    let top = low[1] + PLATE.min(placed.size[1]);
-                    push(
-                        &mut boxes.plates,
-                        low,
-                        [high[0], top, high[2]],
-                        colours.shell,
-                        false,
-                        pick,
-                    );
+                let top = low[1] + PLATE.min(placed.size[1]);
+                if look.space == Space::Ground {
+                    if world.shape(index) == Shape::Cloud {
+                        push(
+                            &mut boxes.meshes[Mesh::CloudPlate.index()],
+                            low,
+                            [high[0], top, high[2]],
+                            colours.cloud_plate,
+                            false,
+                            pick,
+                        );
+                    } else {
+                        push(
+                            &mut boxes.plates,
+                            low,
+                            [high[0], top, high[2]],
+                            colours.shell,
+                            false,
+                            pick,
+                        );
+                    }
+                    if look.light == Light::Sun && world.parent(index).is_none() {
+                        let lift = PLATE * 3.0;
+                        let shift = [
+                            -f64::from(sun_light.x / sun_light.y) * lift,
+                            -f64::from(sun_light.z / sun_light.y) * lift,
+                        ];
+                        let half = [placed.size[0], placed.size[2]].map(|side| side * 1.04 / 2.0);
+                        push(
+                            &mut boxes.shadows,
+                            [
+                                placed.centre[0] + shift[0] - half[0],
+                                SHADOW_LIFT[0] * one,
+                                placed.centre[2] + shift[1] - half[1],
+                            ],
+                            [
+                                placed.centre[0] + shift[0] + half[0],
+                                SHADOW_LIFT[1] * one,
+                                placed.centre[2] + shift[1] + half[1],
+                            ],
+                            colours.shadow,
+                            false,
+                            0,
+                        );
+                        if let Some(shadow) = boxes.shadows.last_mut() {
+                            shadow.colour[3] = colours.shadow_opacity * 0.75;
+                        }
+                    }
                 }
             }
             _ => {
                 let shape = world.shape(index);
+                let body_rgb = if custom_body.is_some() {
+                    surface
+                } else {
+                    match shape {
+                        Shape::Server => colours.surface_compute,
+                        Shape::Laptop | Shape::Workstation | Shape::AccessPoint => {
+                            colours.surface_endpoint
+                        }
+                        _ => surface,
+                    }
+                };
                 let reference = mesh::reference(shape, world.rule(index).size);
                 let (axis, part) = forms.symbol;
                 let fitted = |fit: Fit, size: [f64; 3]| match (fit.across(), reference) {
@@ -1927,7 +2058,7 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
                     &mut boxes.meshes[body.index()],
                     low,
                     high,
-                    surface,
+                    body_rgb,
                     surface_lit,
                     pick,
                 );
@@ -1952,11 +2083,37 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
                 if let Some(instance) = boxes.meshes[body.index()].last_mut() {
                     instance.centre[3] = floor as f32;
                 }
-                if look.space == Space::Ground && look.light == Light::Sun {
-                    let lift = (low[1] - floor).max(0.0) + placed.size[1] * 0.5;
+                if look.space == Space::Ground
+                    && look.light == Light::Sun
+                    && (low[1] - floor).abs() < 0.05
+                {
+                    // Tight contact AO shadow directly beneath the footprint.
+                    let ao_half =
+                        [placed.size[0], placed.size[2]].map(|side| side * SHADOW_AO / 2.0);
+                    push(
+                        &mut boxes.shadows,
+                        [
+                            placed.centre[0] - ao_half[0],
+                            floor + SHADOW_LIFT[0] * one,
+                            placed.centre[2] - ao_half[1],
+                        ],
+                        [
+                            placed.centre[0] + ao_half[0],
+                            floor + SHADOW_LIFT[1] * one,
+                            placed.centre[2] + ao_half[1],
+                        ],
+                        colours.shadow,
+                        false,
+                        0,
+                    );
+                    if let Some(shadow) = boxes.shadows.last_mut() {
+                        shadow.colour[3] = colours.shadow_opacity * 0.85;
+                    }
+                    // Soft directional cast shadow opposite the key light.
+                    let lift = (low[1] - floor).max(0.0) + placed.size[1] * 0.55;
                     let shift = [
-                        -f64::from(sun_light.x / sun_light.y) * lift * 0.3,
-                        -f64::from(sun_light.z / sun_light.y) * lift * 0.3,
+                        -f64::from(sun_light.x / sun_light.y) * lift * 0.34,
+                        -f64::from(sun_light.z / sun_light.y) * lift * 0.34,
                     ];
                     let half = [placed.size[0], placed.size[2]].map(|side| side * SHADOW / 2.0);
                     push(
@@ -1976,12 +2133,15 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
                         0,
                     );
                     if let Some(shadow) = boxes.shadows.last_mut() {
-                        shadow.colour[3] = colours.shadow_opacity;
+                        shadow.colour[3] = colours.shadow_opacity * 0.55;
                     }
                 }
             }
         }
         let selected = view.selection == Some(&Selection::Node(node.id.clone()));
+        let cloud = *state == Shown::Open && world.shape(index) == Shape::Cloud;
+        let is_rack =
+            *state == Shown::Open && !cloud && world.rule(index).arrangement == Arrangement::Stack;
         let (thickness, rgb) = if selected {
             let [least, most] = SELECTED_PIXELS;
             (
@@ -1990,7 +2150,9 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
             )
         } else {
             let [least, most] = EDGE_PIXELS;
-            let rgb = if *state == Shown::Open {
+            let rgb = if cloud {
+                colours.cloud_edge
+            } else if *state == Shown::Open {
                 colours.shell_edge
             } else if forms.edges == Mesh::WallEdges || block {
                 colours.brick_edge
@@ -1999,33 +2161,46 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
             };
             (EDGE.clamp(least * one, most * one), rgb)
         };
-        let cloud = *state == Shown::Open && world.shape(index) == Shape::Cloud;
-        let edges = if cloud {
-            &mut boxes.meshes[Mesh::CloudEdges.index()]
-        } else if *state == Shown::Open {
-            &mut boxes.shells
+        if cloud {
+            let top = low[1] + PLATE.min(placed.size[1]);
+            outline(
+                &mut boxes.meshes[Mesh::CloudPlateEdges.index()],
+                low,
+                [high[0], top, high[2]],
+                thickness,
+                rgb,
+                pick,
+            );
+        } else if *state == Shown::Open && !is_rack {
+            // Architectural floor-zone plinth rim only; no tall wireframe cage in the air.
+            let top = low[1] + PLATE.min(placed.size[1]);
+            outline(
+                &mut boxes.meshes[Mesh::CubeEdges.index()],
+                low,
+                [high[0], top, high[2]],
+                thickness,
+                rgb,
+                pick,
+            );
+        } else if is_rack {
+            outline(&mut boxes.shells, low, high, thickness, rgb, pick);
+            if let Some(shell) = boxes.shells.last_mut() {
+                let plate = if look.space == Space::Ground {
+                    PLATE.min(placed.size[1])
+                } else {
+                    0.0
+                };
+                shell.reference = [0.0, plate as f32, 0.0];
+            }
         } else {
-            &mut boxes.meshes[forms.edges.index()]
-        };
-        outline(edges, low, high, thickness, rgb, pick);
-        if *state == Shown::Open
-            && !cloud
-            && let Some(shell) = edges.last_mut()
-        {
-            let plate = if look.space == Space::Ground {
-                PLATE.min(placed.size[1])
-            } else {
-                0.0
-            };
-            shell.reference = [0.0, plate as f32, 0.0];
-        }
-        if *state != Shown::Open
-            && let (Some(reference), Some(instance)) = (
+            let edges = &mut boxes.meshes[forms.edges.index()];
+            outline(edges, low, high, thickness, rgb, pick);
+            if let (Some(reference), Some(instance)) = (
                 mesh::reference(world.shape(index), world.rule(index).size),
                 edges.last_mut(),
-            )
-        {
-            instance.reference = reference.map(|side| side as f32);
+            ) {
+                instance.reference = reference.map(|side| side as f32);
+            }
         }
         if let Some((top, depth)) = mesh::rim_top(forms.edges) {
             let line = Line {
@@ -2349,10 +2524,22 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
             walked += distance(pair[0], pair[1]) / units;
             last = Some(pair[1]);
             let thickness = thickness(middle);
-            let segment = |thickness: f64| {
+            let seg_axis = axis_of(&pair).unwrap_or(0);
+            let segment = |thick: f64| {
+                let y_half = if seg_axis != 1 {
+                    thick * RIBBON_HEIGHT / 2.0
+                } else {
+                    thick / 2.0
+                };
                 (
-                    [0, 1, 2].map(|axis| pair[0][axis].min(pair[1][axis]) - thickness / 2.0),
-                    [0, 1, 2].map(|axis| pair[0][axis].max(pair[1][axis]) + thickness / 2.0),
+                    [0, 1, 2].map(|axis| {
+                        let half = if axis == 1 { y_half } else { thick / 2.0 };
+                        pair[0][axis].min(pair[1][axis]) - half
+                    }),
+                    [0, 1, 2].map(|axis| {
+                        let half = if axis == 1 { y_half } else { thick / 2.0 };
+                        pair[0][axis].max(pair[1][axis]) + half
+                    }),
                 )
             };
             let (low, high) = segment(thickness);
@@ -2360,7 +2547,7 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
                 continue;
             }
             if reply {
-                let axis = axis_of(&pair).unwrap_or(0);
+                let axis = seg_axis;
                 let sign = (pair[1][axis] - pair[0][axis]).signum();
                 let period = (DASH[0] + DASH[1]) * units;
                 let phase = (start * units + sign * (low[axis] - pair[0][axis])).rem_euclid(period);
@@ -2401,6 +2588,38 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
             );
             if let Some(instance) = boxes.casings[Mesh::Cube.index()].last_mut() {
                 instance.size[3] = (CASING_DEPTH * casing) as f32;
+            }
+        }
+        // Smooth cylindrical corner caps at visible horizontal bends of solid lines.
+        if !reply {
+            for index in 1..points.len().saturating_sub(1) {
+                let prev = axis_of(&points[index - 1..=index]);
+                let next = axis_of(&points[index..=index + 1]);
+                if let (Some(a), Some(b)) = (prev, next)
+                    && a != b
+                    && a != 1
+                    && b != 1
+                {
+                    let corner = points[index];
+                    if solids.iter().any(|placed| within(corner, placed)) {
+                        continue;
+                    }
+                    let one = thickness(corner);
+                    let r = one / 2.0;
+                    let hy = one * RIBBON_HEIGHT / 2.0;
+                    let low = [corner[0] - r, corner[1] - hy, corner[2] - r];
+                    let high = [corner[0] + r, corner[1] + hy, corner[2] + r];
+                    if seen(low, high) {
+                        push(
+                            &mut boxes.meshes[Mesh::Cylinder.index()],
+                            low,
+                            high,
+                            rgb,
+                            false,
+                            pick,
+                        );
+                    }
+                }
             }
         }
         let head =
@@ -2938,7 +3157,7 @@ fn compass(view: &View) -> (Mat4, Vec<Instance>) {
         glam::camera::rh::proj::directx::perspective(30_f32.to_radians(), 1.0, 0.1, 10.0)
             * glam::camera::rh::view::look_at_mat4(direction * 4.0, Vec3::ZERO, Vec3::Y);
     let mut out = Vec::new();
-    let arm = 0.07;
+    let arm = 0.042;
     let half = arm / 2.0;
     push(
         &mut out,
@@ -2951,31 +3170,31 @@ fn compass(view: &View) -> (Mat4, Vec<Instance>) {
     push(
         &mut out,
         [-half, -half, 0.0],
-        [half, half, 1.0],
+        [half, half, 0.9],
         colours.edge,
         true,
         0,
     );
     push(
         &mut out,
-        [-1.0, -half, -half],
-        [1.0, half, half],
+        [-0.9, -half, -half],
+        [0.9, half, half],
         colours.edge,
         true,
         0,
     );
     push(
         &mut out,
-        [-0.1, -0.07, -1.1],
-        [0.1, 0.07, -0.9],
+        [-0.08, -0.04, -1.06],
+        [0.08, 0.04, -0.92],
         colours.text,
         true,
         0,
     );
     push(
         &mut out,
-        [-0.07, -0.05, -0.07],
-        [0.07, 0.1, 0.07],
+        [-0.05, -0.03, -0.05],
+        [0.05, 0.06, 0.05],
         colours.surface,
         true,
         0,
@@ -3390,19 +3609,19 @@ mod tests {
             close(factor(None, 0.0, scale), LEAST);
             close(factor(Some(f64::INFINITY), 100.0, scale), 1.0);
         }
-        close(LEAST, 0.07 / 0.18);
+        close(LEAST, 0.044 / 0.0924);
     }
 
     #[test]
-    fn width_at_a_spacing_of_0_45_and_of_0_2() {
-        close(magnitude_width(LEAST, 0.45), 0.07);
-        close(magnitude_width(1.0, 0.45), 0.18);
-        close(magnitude_width(LEAST, 0.2), LEAST * 0.4 * 0.2);
-        close(magnitude_width(1.0, 0.2), 0.08);
-        close(magnitude_width(1.0, 0.9), 0.18);
-        close(uniform_width(1, 0.45), 0.07);
-        close(uniform_width(4, 0.45), 0.14);
-        close(uniform_width(4, 0.2), 0.08);
+    fn width_at_a_spacing_of_0_22_and_of_0_1() {
+        close(magnitude_width(LEAST, 0.22), 0.044);
+        close(magnitude_width(1.0, 0.22), 0.0924);
+        close(magnitude_width(LEAST, 0.1), LEAST * 0.42 * 0.1);
+        close(magnitude_width(1.0, 0.1), 0.042);
+        close(magnitude_width(1.0, 0.9), 0.0924);
+        close(uniform_width(1, 0.22), 0.044);
+        close(uniform_width(4, 0.22), 0.088);
+        close(uniform_width(4, 0.1), 0.042);
     }
 
     #[test]
@@ -3414,23 +3633,23 @@ mod tests {
             flow("c", None),
         ];
         close(
-            line_width(&[&a, &b, &c], 0.45, 100.0, &look),
-            magnitude_width(factor(Some(50.0), 100.0, WidthScale::Log), 0.45),
+            line_width(&[&a, &b, &c], 0.22, 100.0, &look),
+            magnitude_width(factor(Some(50.0), 100.0, WidthScale::Log), 0.22),
         );
-        close(line_width(&[&a, &b], 0.45, 30.0, &look), 0.18);
+        close(line_width(&[&a, &b], 0.22, 30.0, &look), 0.0924);
         let [d, e] = [flow("d", None), flow("e", None)];
         close(
-            line_width(&[&d, &e], 0.45, 100.0, &look),
-            uniform_width(2, 0.45),
+            line_width(&[&d, &e], 0.22, 100.0, &look),
+            uniform_width(2, 0.22),
         );
-        close(line_width(&[&d], 0.45, 100.0, &look), 0.07);
+        close(line_width(&[&d], 0.22, 100.0, &look), 0.044);
         let uniform = Look {
             widths: Widths::Uniform,
             ..Look::default()
         };
         close(
-            line_width(&[&a, &b], 0.45, 100.0, &uniform),
-            uniform_width(2, 0.45),
+            line_width(&[&a, &b], 0.22, 100.0, &uniform),
+            uniform_width(2, 0.22),
         );
     }
 }
