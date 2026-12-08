@@ -150,7 +150,7 @@ const FILL: f32 = 0.94;
 /// Thickness of the glow of a line, as a multiple of the line.
 const GLOW: f64 = 5.0;
 /// Size of the compass in pixels.
-const COMPASS: u32 = 96;
+const COMPASS: u32 = 56;
 /// Distance of the compass from the bottom left corner in pixels.
 const COMPASS_INSET: u32 = 16;
 
@@ -160,7 +160,9 @@ const SUN: [f32; 3] = [-0.5, 1.0, 0.7];
 const AMBIENT: f32 = 0.5;
 
 /// Size of the floor shadow of a node, as a factor of its width and depth.
-const SHADOW: f64 = 1.7;
+const SHADOW: f64 = 1.15;
+/// The floor of an instance with no contact band.
+const NO_FLOOR: f32 = -1e30;
 /// Height of the bottom and of the top of a floor shadow above the floor in pixels at the node.
 const SHADOW_LIFT: [f64; 2] = [1.0, 2.0];
 
@@ -182,6 +184,8 @@ struct Palette {
     ground: [u8; 3],
     surface: [u8; 3],
     shell: [u8; 3],
+    /// The edges of an open node.
+    shell_edge: [u8; 3],
     edge: [u8; 3],
     grid: [u8; 3],
     text: [u8; 3],
@@ -206,10 +210,11 @@ fn palette(scheme: Scheme) -> Palette {
     match scheme {
         Scheme::Light => Palette {
             ground: [0xF4, 0xF5, 0xF8],
-            surface: [0xFF, 0xFF, 0xFF],
-            shell: [0xE3, 0xE6, 0xEB],
-            edge: [0x85, 0x8E, 0x9C],
-            grid: [0xDD, 0xE1, 0xE7],
+            surface: [0xE9, 0xED, 0xF2],
+            shell: [0xF8, 0xF9, 0xFB],
+            shell_edge: [0xC9, 0xCF, 0xD8],
+            edge: [0x66, 0x72, 0x85],
+            grid: [0xE8, 0xEB, 0xF0],
             text: [0x15, 0x19, 0x1F],
             flow: [[0x00, 0x6C, 0x78], [0x1F, 0x8A, 0x5C]],
             drop: [0xC8, 0x26, 0x1E],
@@ -224,14 +229,15 @@ fn palette(scheme: Scheme) -> Palette {
             flame: [0xE8, 0x60, 0x2C],
             flame_core: [0xFF, 0xC9, 0x3C],
             shadow: [0x00, 0x00, 0x00],
-            shadow_opacity: 0.45,
+            shadow_opacity: 0.18,
         },
         Scheme::Dark => Palette {
             ground: [0x0F, 0x13, 0x18],
-            surface: [0x2C, 0x35, 0x42],
-            shell: [0x23, 0x2B, 0x36],
-            edge: [0x6E, 0x79, 0x87],
-            grid: [0x1B, 0x21, 0x2A],
+            surface: [0x3A, 0x45, 0x55],
+            shell: [0x1D, 0x24, 0x2D],
+            shell_edge: [0x32, 0x3B, 0x47],
+            edge: [0x86, 0x93, 0xA5],
+            grid: [0x17, 0x1C, 0x23],
             text: [0xE8, 0xEC, 0xF0],
             flow: [[0x5F, 0xD0, 0xD8], [0x86, 0xDE, 0xA4]],
             drop: [0xFF, 0x5C, 0x50],
@@ -246,7 +252,7 @@ fn palette(scheme: Scheme) -> Palette {
             flame: [0xE8, 0x60, 0x2C],
             flame_core: [0xFF, 0xC9, 0x3C],
             shadow: [0x00, 0x00, 0x00],
-            shadow_opacity: 0.8,
+            shadow_opacity: 0.5,
         },
     }
 }
@@ -523,7 +529,8 @@ impl fmt::Display for RenderError {
 
 impl std::error::Error for RenderError {}
 
-/// An instance of a mesh: the centre and the size of its box with the edge thickness in
+/// An instance of a mesh: the centre of its box with the height of the floor of its contact band
+/// in `centre[3]`, `NO_FLOOR` for no band, the size of its box with the edge thickness in
 /// `size[3]`, the linear colour of the body slot with 1 in `colour[3]` for a lit colour, the pick
 /// value, and the reference size of its symbol: 0 for no fit, negative on y for no symbol on the
 /// face across y, and negative on z for no symbol on the face across z. The reference of a dash
@@ -1882,7 +1889,7 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
                         low,
                         [high[0], top, high[2]],
                         colours.shell,
-                        true,
+                        false,
                         pick,
                     );
                 }
@@ -1936,14 +1943,17 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
                     };
                     instance.reference = [x, y, z].map(|side| side as f32);
                 }
+                let floor = match world.parent(index) {
+                    Some(parent) => {
+                        let (_, parent, _) = world.node(parent);
+                        parent.centre[1] - parent.size[1] / 2.0 + PLATE.min(parent.size[1])
+                    }
+                    None => 0.0,
+                };
+                if let Some(instance) = boxes.meshes[body.index()].last_mut() {
+                    instance.centre[3] = floor as f32;
+                }
                 if look.space == Space::Ground && look.light == Light::Sun {
-                    let floor = match world.parent(index) {
-                        Some(parent) => {
-                            let (_, parent, _) = world.node(parent);
-                            parent.centre[1] - parent.size[1] / 2.0 + PLATE.min(parent.size[1])
-                        }
-                        None => 0.0,
-                    };
                     let lift = (low[1] - floor).max(0.0) + placed.size[1] * 0.5;
                     let shift = [
                         -f64::from(sun_light.x / sun_light.y) * lift * 0.3,
@@ -1981,7 +1991,9 @@ fn boxes(view: &View, width: u32, height: u32, states: &States) -> Boxes {
             )
         } else {
             let [least, most] = EDGE_PIXELS;
-            let rgb = if forms.edges == Mesh::WallEdges || block {
+            let rgb = if *state == Shown::Open {
+                colours.shell_edge
+            } else if forms.edges == Mesh::WallEdges || block {
                 colours.brick_edge
             } else {
                 colours.edge
@@ -2927,7 +2939,7 @@ fn compass(view: &View) -> (Mat4, Vec<Instance>) {
         glam::camera::rh::proj::directx::perspective(30_f32.to_radians(), 1.0, 0.1, 10.0)
             * glam::camera::rh::view::look_at_mat4(direction * 4.0, Vec3::ZERO, Vec3::Y);
     let mut out = Vec::new();
-    let arm = 0.14;
+    let arm = 0.07;
     let half = arm / 2.0;
     push(
         &mut out,
@@ -2955,16 +2967,16 @@ fn compass(view: &View) -> (Mat4, Vec<Instance>) {
     );
     push(
         &mut out,
-        [-0.18, -0.12, -1.18],
-        [0.18, 0.12, -0.82],
+        [-0.1, -0.07, -1.1],
+        [0.1, 0.07, -0.9],
         colours.text,
         true,
         0,
     );
     push(
         &mut out,
-        [-0.12, -0.08, -0.12],
-        [0.12, 0.2, 0.12],
+        [-0.07, -0.05, -0.07],
+        [0.07, 0.1, 0.07],
         colours.surface,
         true,
         0,
@@ -2996,7 +3008,7 @@ fn push(
     let centre = [0, 1, 2].map(|axis| ((low[axis] + high[axis]) / 2.0) as f32);
     let size = [0, 1, 2].map(|axis| (high[axis] - low[axis]) as f32);
     out.push(Instance {
-        centre: [centre[0], centre[1], centre[2], 0.0],
+        centre: [centre[0], centre[1], centre[2], NO_FLOOR],
         size: [size[0], size[1], size[2], 0.0],
         colour: [r, g, b, if lit { 1.0 } else { 0.0 }],
         pick,

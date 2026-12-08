@@ -55,7 +55,8 @@ Complete:
 - no top symbol on a node below another node of a stack, with its body up to the node above it, and the brick block of a firewall in that place
 - the edges of the open nodes behind the nodes and the lines in them
 - the meshes of the defined shapes from their parts, built again when the library changes, and the material table with the colours of set_material for up to 64 materials, with the colour of the body
-- the shading with sky light, edge bands, contact shade and highlight, and the floor shadows
+- the shading with sky light, edge bands, the contact shade near the floor of the parent and highlight, and the floor shadows
+- the palette of the light and the dark scheme with the order ground, grid, floor plate, shell edge, device, edge and flow
 - the panel of the selection with the data of the source, in the freest corner of the frame, in Inter and JetBrains Mono from the distance-field atlas
 - the labels of the nodes: the place at each detail state, JetBrains Mono at 600 with a halo, the selection colour of the selected node, the priority order, the greedy placement with the overlap grid, no label cut by the frame, the limits of the candidates and the glyphs, and the scene text of the shown and the hidden labels
 - the signed distance-field atlas of the glyphs from the coverage of `ab_glyph` by 8SSEDT, cleared when it is full

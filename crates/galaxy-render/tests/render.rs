@@ -131,7 +131,7 @@ fn image_has_the_ground_colour_in_its_corner_and_the_flow_colour_in_view() {
 #[test]
 fn look_with_ground_has_the_grid_and_the_floating_look_has_none() {
     let Some(renderer) = renderer() else { return };
-    let grid = [0xDD, 0xE1, 0xE7];
+    let grid = [0xE8, 0xEB, 0xF0];
     let ground = render(&renderer, &Look::default(), None);
     let floating = Look {
         space: Space::Floating,
@@ -139,6 +139,26 @@ fn look_with_ground_has_the_grid_and_the_floating_look_has_none() {
     };
     assert!(count(&ground, grid) > 0);
     assert_eq!(count(&render(&renderer, &floating, None), grid), 0);
+}
+
+#[test]
+fn plate_of_an_open_node_has_the_shell_colour_in_each_scheme() {
+    let Some(renderer) = renderer() else { return };
+    for (scheme, shell) in [
+        (Scheme::Light, [0xF8, 0xF9, 0xFB]),
+        (Scheme::Dark, [0x1D, 0x24, 0x2D]),
+    ] {
+        let look = Look {
+            scheme,
+            ..Look::default()
+        };
+        let image = render(&renderer, &look, None);
+        assert!(
+            count(&image, shell) > 100,
+            "{scheme:?} {}",
+            count(&image, shell)
+        );
+    }
 }
 
 #[test]
@@ -282,7 +302,7 @@ fn node_of_a_cylinder_kind_leaves_the_corners_of_its_box_empty() {
         space: Space::Floating,
         ..Look::default()
     };
-    let surface = [0xFF, 0xFF, 0xFF];
+    let surface = [0xE9, 0xED, 0xF2];
     let frame = |shape: Shape| {
         let rules = RuleSet {
             root: Rule {
@@ -519,7 +539,7 @@ fn router_shows_its_arrows_near_and_no_arrows_far() {
     let far = one_node(&renderer, Shape::Router, [1.6, 0.4, 1.6], 14.0);
     assert!(count(&near, symbol) > 100, "{}", count(&near, symbol));
     assert_eq!(count(&far, symbol), 0);
-    assert!(count(&far, [0xFF, 0xFF, 0xFF]) > 0);
+    assert!(count(&far, [0xE9, 0xED, 0xF2]) > 0);
 }
 
 #[test]
@@ -1611,7 +1631,7 @@ fn stems_of_a_label_and_of_the_panel_text_reach_within_20_of_the_text_colour() {
                 .filter(|&(x, y)| {
                     let [r, g, b, _] = with.pixel(x, y);
                     with.pixel(x, y) != without.pixel(x, y)
-                        && ![[0x85, 0x8E, 0x9C], [0x2A, 0x52, 0xD6]].contains(&[r, g, b])
+                        && ![[0x66, 0x72, 0x85], [0x2A, 0x52, 0xD6]].contains(&[r, g, b])
                 }),
         )
     };
