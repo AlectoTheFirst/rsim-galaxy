@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use galaxy_scene::{
-    Arrangement, Broken, Flow, Library, Magnitude, Node, ObjectId, RelationRefusal, Relations,
-    Rule, RuleSet, Shape, Style, Unit, World,
+    Arrangement, Broken, Flow, Library, Magnitude, Node, ObjectId, PLATE, RACK_FORM,
+    RelationRefusal, Relations, Rule, RuleSet, Shape, Style, Unit, World,
 };
 
 fn id(name: &str) -> ObjectId {
@@ -92,10 +92,65 @@ fn row_places_the_children_along_x_in_the_order_of_the_relations() {
         ]),
         &rules(),
     );
-    assert_eq!(size(&world, "group"), [3.5, 2.0, 2.0]);
-    assert_eq!(centre(&world, "group"), [0.0, 1.0, 0.0]);
-    assert_eq!(centre(&world, "b"), [-0.75, 1.0, 0.0]);
-    assert_eq!(centre(&world, "a"), [0.75, 1.0, 0.0]);
+    assert_eq!(size(&world, "group"), [3.5, 1.56, 2.0]);
+    assert_eq!(centre(&world, "group"), [0.0, 0.78, 0.0]);
+    assert_eq!(centre(&world, "b"), [-0.75, 0.56, 0.0]);
+    assert_eq!(centre(&world, "a"), [0.75, 0.56, 0.0]);
+}
+
+#[test]
+fn each_child_stands_on_the_floor_plate_of_its_parent_in_each_arrangement() {
+    let mut rules = Style::default().rules;
+    rules.kinds.insert(
+        "group".to_owned(),
+        Rule {
+            arrangement: Arrangement::Layers,
+            ..rules.kinds["site"]
+        },
+    );
+    for kind in ["site", "rack", "room", "group"] {
+        let world = World::expand(
+            &relations(&[
+                ("parent", kind, None),
+                ("a", "server", Some("parent")),
+                ("b", "router", Some("parent")),
+            ]),
+            &rules,
+        );
+        let floor = centre(&world, "parent")[1] - size(&world, "parent")[1] / 2.0 + PLATE;
+        let lowest = ["a", "b"]
+            .map(|name| centre(&world, name)[1] - size(&world, name)[1] / 2.0)
+            .into_iter()
+            .fold(f64::INFINITY, f64::min);
+        assert!((lowest - floor).abs() < 1e-9, "{kind} {lowest} {floor}");
+        assert_eq!(world.broken(), Vec::new(), "{kind}");
+    }
+}
+
+#[test]
+fn leaf_of_a_shape_with_a_rack_form_in_a_stack_has_the_rack_form_size() {
+    let world = World::expand(
+        &relations(&[
+            ("rack-1", "rack", None),
+            ("srv-1", "server", Some("rack-1")),
+            ("fw-1", "firewall", Some("rack-1")),
+            ("ap-1", "access-point", Some("rack-1")),
+            ("site-1", "site", None),
+            ("srv-2", "server", Some("site-1")),
+        ]),
+        &Style::default().rules,
+    );
+    assert_eq!(size(&world, "srv-1"), RACK_FORM);
+    assert_eq!(size(&world, "fw-1"), RACK_FORM);
+    assert_eq!(
+        size(&world, "ap-1"),
+        Style::default().rules.kinds["access-point"].size
+    );
+    assert_eq!(
+        size(&world, "srv-2"),
+        Style::default().rules.kinds["server"].size
+    );
+    assert_eq!(world.broken(), Vec::new());
 }
 
 #[test]
@@ -109,10 +164,10 @@ fn stack_places_the_children_along_y_from_the_bottom() {
         ]),
         &rules(),
     );
-    assert_eq!(size(&world, "fw-01"), [3.0, 3.5, 2.0]);
-    assert_eq!(centre(&world, "fw-01.in"), [0.0, 0.75, 0.0]);
-    assert_eq!(centre(&world, "fw-01.policy"), [0.0, 1.75, 0.0]);
-    assert_eq!(centre(&world, "fw-01.out"), [0.0, 2.75, 0.0]);
+    assert_eq!(size(&world, "fw-01"), [3.0, 3.06, 2.0]);
+    assert_eq!(centre(&world, "fw-01.in"), [0.0, 0.31000000000000005, 0.0]);
+    assert_eq!(centre(&world, "fw-01.policy"), [0.0, 1.31, 0.0]);
+    assert_eq!(centre(&world, "fw-01.out"), [0.0, 2.31, 0.0]);
 }
 
 #[test]
@@ -128,11 +183,11 @@ fn grid_of_5_children_has_3_columns_and_2_rows() {
         ]),
         &rules(),
     );
-    assert_eq!(size(&world, "site-a"), [5.0, 2.0, 3.5]);
-    assert_eq!(centre(&world, "e1"), [-1.5, 1.0, -0.75]);
-    assert_eq!(centre(&world, "e3"), [1.5, 1.0, -0.75]);
-    assert_eq!(centre(&world, "e4"), [-0.75, 1.0, 0.75]);
-    assert_eq!(centre(&world, "e5"), [0.75, 1.0, 0.75]);
+    assert_eq!(size(&world, "site-a"), [5.0, 1.56, 3.5]);
+    assert_eq!(centre(&world, "e1"), [-1.5, 0.56, -0.75]);
+    assert_eq!(centre(&world, "e3"), [1.5, 0.56, -0.75]);
+    assert_eq!(centre(&world, "e4"), [-0.75, 0.56, 0.75]);
+    assert_eq!(centre(&world, "e5"), [0.75, 0.56, 0.75]);
 }
 
 #[test]
@@ -182,9 +237,9 @@ fn world_text_has_one_line_for_each_node_in_name_order() {
     );
     assert_eq!(
         world.describe(),
-        "a endpoint in=group at=0.75,1,0 size=1,1,1\n\
-         b endpoint in=group at=-0.75,1,0 size=1,1,1\n\
-         group group at=0,1,0 size=3.5,2,2\n"
+        "a endpoint in=group at=0.75,0.56,0 size=1,1,1\n\
+         b endpoint in=group at=-0.75,0.56,0 size=1,1,1\n\
+         group group at=0,0.78,0 size=3.5,1.56,2\n"
     );
 }
 
@@ -206,9 +261,9 @@ fn world_text_has_the_label_of_a_node_with_a_label_and_none_for_a_node_with_none
     let world = World::expand(&relations, &rules);
     assert_eq!(
         world.describe(),
-        "a endpoint in=group label=\"Core \\\"A\\\" é\" at=-0.75,1,0 size=1,1,1 ip=\"192.0.2.1\"\n\
-         b endpoint in=group at=0.75,1,0 size=1,1,1 ip=\"192.0.2.1\"\n\
-         group group at=0,1,0 size=3.5,2,2\n"
+        "a endpoint in=group label=\"Core \\\"A\\\" é\" at=-0.75,0.56,0 size=1,1,1 ip=\"192.0.2.1\"\n\
+         b endpoint in=group at=0.75,0.56,0 size=1,1,1 ip=\"192.0.2.1\"\n\
+         group group at=0,0.78,0 size=3.5,1.56,2\n"
     );
     let index = |name: &str| world.index(&id(name)).unwrap();
     assert_eq!(world.label(index("a")), Some("Core \"A\" é"));
@@ -304,12 +359,12 @@ fn flow_between_2_siblings_goes_through_the_doors_and_the_corridor_of_the_parent
     assert_eq!(
         points(&world, "a-b"),
         vec![
-            [-0.75, 1.0, 0.0],
-            [-0.75, 1.5, 0.0],
-            [-0.75, 1.75, 0.0],
-            [0.75, 1.75, 0.0],
-            [0.75, 1.5, 0.0],
-            [0.75, 1.0, 0.0],
+            [-0.75, 0.56, 0.0],
+            [-0.75, 1.06, 0.0],
+            [-0.75, 1.31, 0.0],
+            [0.75, 1.31, 0.0],
+            [0.75, 1.06, 0.0],
+            [0.75, 0.56, 0.0],
         ]
     );
 }
@@ -329,12 +384,12 @@ fn flow_between_functions_of_a_stack_goes_through_its_corridor_beside_them() {
     assert_eq!(
         points(&world, "pass"),
         vec![
-            [0.0, 0.75, 0.0],
-            [1.0, 0.75, 0.0],
-            [1.25, 0.75, 0.0],
-            [1.25, 2.75, 0.0],
-            [1.0, 2.75, 0.0],
-            [0.0, 2.75, 0.0],
+            [0.0, 0.31000000000000005, 0.0],
+            [1.0, 0.31000000000000005, 0.0],
+            [1.25, 0.31000000000000005, 0.0],
+            [1.25, 2.31, 0.0],
+            [1.0, 2.31, 0.0],
+            [0.0, 2.31, 0.0],
         ]
     );
     assert_eq!(world.broken(), Vec::new());
@@ -417,8 +472,8 @@ fn world_text_has_one_line_for_each_flow_after_the_nodes() {
     ]);
     let world = World::expand(&with_flow(relations, "a-b", &["a", "b"]), &rules());
     assert!(world.describe().ends_with(
-        "group group at=0,1,0 size=3.5,2,2\n\
-         a-b flow path=a,b points=-0.75,1,0;-0.75,1.5,0;-0.75,1.75,0;0.75,1.75,0;0.75,1.5,0;0.75,1,0\n"
+        "group group at=0,0.78,0 size=3.5,1.56,2\n\
+         a-b flow path=a,b points=-0.75,0.56,0;-0.75,1.06,0;-0.75,1.31,0;0.75,1.31,0;0.75,1.06,0;0.75,0.56,0\n"
     ));
 }
 

@@ -502,6 +502,20 @@ impl Shape {
             .map(|index| Self::ALL[index])
     }
 
+    /// Whether a leaf of the shape in a stack has the size `RACK_FORM`: the server, the firewall,
+    /// the router, the switch, the layer-3 switch and the load balancer.
+    pub fn has_rack_form(self) -> bool {
+        matches!(
+            self,
+            Shape::Server
+                | Shape::Firewall
+                | Shape::Router
+                | Shape::Switch
+                | Shape::LayerThreeSwitch
+                | Shape::LoadBalancer
+        )
+    }
+
     /// `true` for a built-in shape with a symbol on its top face.
     pub fn has_top_symbol(self) -> bool {
         matches!(
@@ -755,7 +769,14 @@ impl World {
         for index in (0..nodes.len()).rev() {
             let rule = rules.rule(&nodes[index].kind);
             if children[index].is_empty() {
-                sizes[index] = rule.size;
+                let stacked = parent_of[index].is_some_and(|parent| {
+                    rules.rule(&nodes[parent].kind).arrangement == Arrangement::Stack
+                });
+                sizes[index] = if stacked && rule.shape.has_rack_form() {
+                    RACK_FORM
+                } else {
+                    rule.size
+                };
                 continue;
             }
             let extent = arrange(
@@ -767,6 +788,10 @@ impl World {
                 &mut columns,
             );
             sizes[index] = extent.map(|length| length + 2.0 * rule.margin);
+            sizes[index][1] = extent[1] + PLATE + rule.margin;
+            for &child in &children[index] {
+                offsets[child][1] -= (rule.margin - PLATE) / 2.0;
+            }
         }
         let extent = arrange(
             &rules.root,
@@ -2412,6 +2437,13 @@ fn exit_axis(arrangement: Arrangement) -> usize {
         Arrangement::Stack => 0,
     }
 }
+
+/// Size of a node in its rack form: a leaf of a shape with a rack form whose parent has the
+/// arrangement stack.
+pub const RACK_FORM: Vec3 = [1.6, 0.3, 1.0];
+
+/// Height of the floor plate of a node with children. Its children stand on it.
+pub const PLATE: f64 = 0.06;
 
 /// The largest distance of 2 coordinates that are equal.
 const TOLERANCE: f64 = 1e-9;

@@ -990,15 +990,15 @@ const PUCK_DEPTH: f32 = 0.5 - FRONT;
 /// the curve of the puck at its place.
 const STRIP: f32 = 0.006;
 /// Size of the box of the router for the shape of its symbol.
-const ROUTER_SIZE: [f64; 3] = [1.6, 0.4, 1.6];
+const ROUTER_SIZE: [f64; 3] = [1.3, 0.35, 1.3];
 /// Size of the box of the switch and the layer-3 switch for the shapes of their symbols.
-const SWITCH_SIZE: [f64; 3] = [1.6, 0.35, 1.6];
+const SWITCH_SIZE: [f64; 3] = [1.4, 0.3, 1.0];
 /// Size of the box of the access point for the shape of its symbol.
-const RADIO_SIZE: [f64; 3] = [1.4, 0.35, 1.0];
+const RADIO_SIZE: [f64; 3] = [1.0, 0.25, 0.8];
 /// Size of the box of the load balancer for the shape of its symbol.
 const BALANCER_SIZE: [f64; 3] = [1.6, 0.4, 1.2];
 /// Size of the box of the firewall for the shape of its flame.
-const WALL_SIZE: [f64; 3] = [1.6, 1.2, 0.8];
+const WALL_SIZE: [f64; 3] = [1.4, 1.0, 0.7];
 /// Ratio of the width to the height of the box of the router, for its front symbol.
 const ROUTER_FACE: f32 = (ROUTER_SIZE[0] / ROUTER_SIZE[1]) as f32;
 /// Ratio of the width to the height of the box of the switch and the layer-3 switch, for their
