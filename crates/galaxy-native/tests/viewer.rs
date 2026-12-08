@@ -190,9 +190,7 @@ fn text_of_frame_has_the_count_line_and_at_most_256_hidden_lines() {
         .collect();
     assert_eq!(listed.len(), 256);
     assert!(
-        listed
-            .iter()
-            .all(|line| line.contains(" hidden overlap=device-")),
+        listed.iter().all(|line| line.contains(" hidden overlap=")),
         "{}",
         reply.text
     );

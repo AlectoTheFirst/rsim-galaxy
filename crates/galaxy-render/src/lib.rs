@@ -18,7 +18,8 @@ use text::{Atlas, Face, Fonts, Quad, Run, TEXT_SIZE, Text};
 use bytemuck::{Pod, Zeroable};
 use galaxy_scene::{
     Arrangement, Colours, DefinedShape, FlowLine, Library, Light, Lines, Look, ObjectId,
-    OutcomeKind, Placed, Projection, Scale as WidthScale, Scheme, Shape, Space, Widths, World,
+    OutcomeKind, PLATE, Placed, Projection, Scale as WidthScale, Scheme, Shape, Space, Widths,
+    World,
 };
 use glam::{Mat4, Vec3, Vec4};
 use wgpu::util::DeviceExt;
@@ -47,8 +48,6 @@ const OPEN: f32 = 160.0;
 
 /// Distance on y within which a node on top of another node covers its top face.
 const COVER: f64 = 1e-6;
-/// Thickness of the floor plate of an open node.
-const PLATE: f64 = 0.06;
 /// Thickness of an edge.
 const EDGE: f64 = 0.025;
 /// Smallest and largest thickness of an edge in pixels.

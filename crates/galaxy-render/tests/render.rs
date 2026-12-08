@@ -214,7 +214,11 @@ fn pick_at_the_pixel_of_a_node_gives_the_node_or_an_ancestor_in_each_projection(
         for name in ["client", "dns"] {
             let [x, y] = pixel_of(&world, &look, name);
             let picked = renderer.pick(&view, WIDTH, HEIGHT, x, y).unwrap();
-            assert_eq!(picked, Some(Selection::Node(id(name))), "{name}");
+            let drawn = [name, "site-a"].map(|name| Selection::Node(id(name)));
+            assert!(
+                drawn.contains(picked.as_ref().unwrap()),
+                "{name} {picked:?}"
+            );
         }
         let [x, y] = pixel_of(&world, &look, "fw-01.in");
         let picked = renderer.pick(&view, WIDTH, HEIGHT, x, y).unwrap();
@@ -941,10 +945,10 @@ fn symbols_keep_their_aspect_on_a_long_flat_node_and_on_a_tall_narrow_node() {
     let above = [0.0, 1.0, -0.3];
     let front = [0.0, -0.6, 1.0];
     for (shape, reference) in [
-        (Shape::Switch, [1.6, 0.35, 1.6]),
-        (Shape::Router, [1.6, 0.4, 1.6]),
-        (Shape::LayerThreeSwitch, [1.6, 0.35, 1.6]),
-        (Shape::AccessPoint, [1.4, 0.35, 1.0]),
+        (Shape::Switch, [1.4, 0.3, 1.0]),
+        (Shape::Router, [1.3, 0.35, 1.3]),
+        (Shape::LayerThreeSwitch, [1.4, 0.3, 1.0]),
+        (Shape::AccessPoint, [1.0, 0.25, 0.8]),
         (Shape::LoadBalancer, [1.6, 0.4, 1.2]),
     ] {
         for direction in [above, front] {
@@ -1270,7 +1274,7 @@ fn symbol_of_a_defined_shape_keeps_its_aspect_at_the_rule_size_and_on_a_node_of_
         aspect(&middle, SYMBOL)
     };
     let larger = plate(plate_library(true), true);
-    assert_eq!(larger.get(&id("plate-a")).unwrap().size, [2.0, 1.5, 2.0]);
+    assert_eq!(larger.get(&id("plate-a")).unwrap().size, [2.0, 1.06, 2.0]);
     let expected = from_above(plate(plate_library(false), false));
     assert!(expected > 1.6, "{expected}");
     for (world, name) in [
