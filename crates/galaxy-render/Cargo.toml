@@ -9,7 +9,7 @@ repository.workspace = true
 
 [dependencies]
 galaxy-scene = { path = "../galaxy-scene" }
-wgpu = "30.0.2"
+wgpu = "31.0.1"
 bytemuck = { version = "1.25.2", features = ["derive"] }
 glam = "0.34.3"
 png = "0.18.1"
